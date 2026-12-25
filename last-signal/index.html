@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>LAST SIGNAL — a daily survival decision game</title>
+<style>
+  :root{
+    --bg:#070805;
+    --panel:#0d0f0a;
+    --panel2:#12140d;
+    --amber:#ffb000;
+    --amber-dim:#8a6100;
+    --signal:#69ff7a;
+    --signal-dim:#1f7a33;
+    --red:#ff5347;
+    --ink:#e8e4d8;
+    --ink-dim:#9a958a;
+    --line:#2a2d20;
+    --mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{background:var(--bg)}
+  body{
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.014) 0 1px, transparent 1px 3px),
+      radial-gradient(120% 90% at 50% 0%, #101207 0%, var(--bg) 60%);
+    color:var(--ink);
+    font-family:var(--sans);
+    min-height:100dvh;
+    display:flex;justify-content:center;
+  }
+  .wrap{width:100%;max-width:480px;padding:18px 16px 40px;display:flex;flex-direction:column;gap:14px}
+
+  /* ---------- header ---------- */
+  header{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));padding:14px 16px 12px;position:relative;overflow:hidden}
+  header::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 34px,rgba(255,176,0,.03) 34px 35px);pointer-events:none}
+  .brand{display:flex;align-items:center;gap:10px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.6s steps(2,start) infinite;flex:none}
+  @keyframes blink{50%{opacity:.15}}
+  h1{font-family:var(--mono);font-size:26px;letter-spacing:4px;color:var(--amber);font-weight:700}
+  .freq{font-family:var(--mono);color:var(--signal-dim);font-size:11px;letter-spacing:2px;margin-top:2px}
+  .bars{font-family:var(--mono);color:var(--signal);font-size:12px;letter-spacing:3px}
+  .tagline{color:var(--ink-dim);font-size:13px;margin-top:8px;line-height:1.45}
+  .streakbar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .chip{font-family:var(--mono);font-size:11px;letter-spacing:1px;border:1px solid var(--line);padding:5px 9px;color:var(--ink-dim);background:#00000033}
+  .chip b{color:var(--amber);font-weight:700}
+  .chip .g{color:var(--signal)}
+
+  /* ---------- generic screens ---------- */
+  .screen{display:none;flex-direction:column;gap:14px;animation:in .25s ease}
+  .screen.on{display:flex}
+  @keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .card{border:1px solid var(--line);background:var(--panel);padding:16px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--signal);text-transform:uppercase}
+  .daytitle{font-family:var(--mono);font-size:21px;line-height:1.3;color:var(--ink);margin-top:6px}
+  .daytitle .n{color:var(--amber)}
+  h2.q{font-size:19px;line-height:1.4;font-weight:650}
+  p.body{font-size:15px;line-height:1.55;color:var(--ink)}
+  p.small{font-size:13px;line-height:1.55;color:var(--ink-dim)}
+  .src{font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.5px;border-top:1px dashed var(--line);padding-top:10px;line-height:1.6}
+  .src b{color:var(--amber)}
+
+  /* conditions grid */
+  .conds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cond{border:1px solid var(--line);background:var(--panel2);padding:9px 11px}
+  .cond .k{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--signal);text-transform:uppercase}
+  .cond .v{font-size:13.5px;margin-top:3px;line-height:1.4}
+
+  /* ---------- stage (canvas) ---------- */
+  .stage{border:1px solid var(--amber-dim);background:#000;position:relative;line-height:0;overflow:hidden}
+  .stage canvas{width:100%;height:auto;display:block;aspect-ratio:4/3}
+  .stage .cap{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;font-family:var(--mono);font-size:10.5px;
+    letter-spacing:2px;color:var(--signal);background:linear-gradient(0deg,rgba(0,0,0,.72),transparent);line-height:1.3;text-transform:uppercase}
+
+  /* buttons */
+  button{font-family:inherit;cursor:pointer}
+  .btn{display:block;width:100%;border:1px solid var(--amber-dim);background:#ffb00014;color:var(--amber);
+       font-family:var(--mono);font-size:15px;letter-spacing:2px;padding:15px 14px;text-align:center;transition:background .15s,transform .05s}
+  .btn:active{transform:scale(.99)}
+  .btn.primary{background:var(--amber);color:#141005;font-weight:700;border-color:var(--amber)}
+  .btn.primary:active{background:#e09d00}
+  .btn.ghost{border-color:var(--line);background:transparent;color:var(--ink-dim)}
+  .btn.ghost:active{color:var(--ink)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .row{display:flex;gap:8px}
+  .row .btn{flex:1}
+
+  /* action buttons — big, thumb-first */
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:76px;width:100%;
+       border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 8px;text-align:center;
+       transition:border-color .15s,background .15s}
+  .opt .ic{font-size:27px;line-height:1}
+  .opt .lb{font-size:13.5px;line-height:1.3;font-weight:600}
+  .opt:active{border-color:var(--amber)}
+  .opt.picked-good{border-color:var(--signal);background:#69ff7a12}
+  .opt.picked-mid{border-color:var(--amber);background:#ffb00012}
+  .opt.picked-bad{border-color:var(--red);background:#ff534712}
+  .opt.locked{pointer-events:none}
+  .opt.dim{opacity:.4}
+
+  /* feedback */
+  .feedback{display:none;border:1px solid var(--line);padding:13px 14px;font-size:14.5px;line-height:1.55;background:var(--panel2)}
+  .feedback.on{display:block;animation:in .25s ease}
+  .feedback .verdict{font-family:var(--mono);font-size:11px;letter-spacing:2px;display:block;margin-bottom:5px}
+  .feedback .chose{display:block;font-size:13px;color:var(--ink-dim);font-style:italic;margin-bottom:6px;line-height:1.45}
+  .v-good{color:var(--signal)} .v-mid{color:var(--amber)} .v-bad{color:var(--red)}
+  .pts{font-family:var(--mono);float:right;font-size:12px;color:var(--ink-dim)}
+
+  /* progress */
+  .prog{display:flex;gap:6px;align-items:center}
+  .prog .seg{flex:1;height:5px;background:#22251a}
+  .prog .seg.done{background:var(--signal)}
+  .prog .seg.now{background:var(--amber)}
+  .prog .lbl{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);letter-spacing:1px;white-space:nowrap}
+
+  /* score card */
+  .scorecard{border:1px solid var(--amber-dim);background:linear-gradient(180deg,#141105,var(--panel));padding:20px 16px;text-align:left;position:relative}
+  .scorecard::before{content:"▂▄▆ LAST SIGNAL — DAILY RESULT ▆▄▂";display:block;font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--signal-dim);text-align:center;margin-bottom:12px}
+  .bignum{font-family:var(--mono);font-size:52px;color:var(--amber);line-height:1;text-align:center}
+  .bignum small{font-size:20px;color:var(--ink-dim)}
+  .planline{font-size:16.5px;line-height:1.55;text-align:center;margin-top:12px}
+  .breakdown{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+  .brow{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+  .brow .t{color:var(--ink-dim)}
+  .brow .p{font-family:var(--mono);color:var(--ink)}
+  .copied{font-family:var(--mono);font-size:11px;color:var(--signal);text-align:center;min-height:14px;letter-spacing:1px}
+
+  /* rubric + archive lists */
+  .rubric{list-style:none;display:flex;flex-direction:column;gap:10px}
+  .rubric li{display:flex;gap:10px;font-size:14.5px;line-height:1.5}
+  .rubric .n{font-family:var(--mono);color:var(--amber);flex:none}
+  .arch{display:flex;flex-direction:column;gap:8px}
+  .architem{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;
+       border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:12px 13px;font-size:14.5px}
+  .architem .d{font-family:var(--mono);color:var(--amber);font-size:12px;letter-spacing:1px;white-space:nowrap}
+  .architem .best{font-family:var(--mono);color:var(--signal);font-size:12px;white-space:nowrap}
+  .architem:active{border-color:var(--amber-dim)}
+  footer{margin-top:6px;text-align:center;font-family:var(--mono);font-size:10px;color:#55534a;letter-spacing:1.5px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <h1>LAST SIGNAL</h1>
+        <div class="freq">CH-07 · SURVIVAL DECISION FREQUENCY</div>
+      </div>
+      <div style="margin-left:auto" class="bars">▂▄▆▅</div>
+    </div>
+    <p class="tagline">One real-world survival situation a day. You are in the scene — tap an action and watch what happens. Three decisions, a score you can defend.</p>
+    <div class="streakbar">
+      <span class="chip">STREAK <b id="chipStreak">0</b> <span class="g">DAYS</span></span>
+      <span class="chip">TODAY <b id="chipDay">DAY #–</b></span>
+      <span class="chip" id="chipBest" style="display:none">BEST <b id="chipBestVal">–</b></span>
+    </div>
+  </header>
+
+  <!-- ============ HOME ============ -->
+  <section class="screen on" id="scr-home">
+    <div class="stage"><canvas id="cvHome" width="800" height="600"></canvas><div class="cap" id="homeCap">LIVE SCENE</div></div>
+    <div class="card">
+      <div class="kicker" id="homeKicker">Incoming transmission</div>
+      <div class="daytitle" id="homeTitle">DAY #–</div>
+      <p class="body" id="homeIntro" style="margin-top:10px"></p>
+      <div class="conds" id="homeConds" style="margin-top:14px"></div>
+      <div class="src" id="homeSrc"></div>
+    </div>
+    <button class="btn primary" id="btnStart">▶&nbsp; START TODAY'S SIGNAL</button>
+    <div class="row">
+      <button class="btn ghost" id="btnHow">HOW SCORING WORKS</button>
+      <button class="btn ghost" id="btnArchive">TRAINING ARCHIVE</button>
+    </div>
+    <p class="small" id="homeDoneNote" style="display:none"></p>
+  </section>
+
+  <!-- ============ PLAY ============ -->
+  <section class="screen" id="scr-play">
+    <div class="prog">
+      <span class="lbl" id="progLbl">DECISION 1/3</span>
+      <div class="seg" id="seg1"></div><div class="seg" id="seg2"></div><div class="seg" id="seg3"></div>
+      <span class="lbl" id="progMode">DAILY</span>
+    </div>
+    <div class="stage"><canvas id="cvPlay" width="800" height="600"></canvas><div class="cap" id="playCap">YOU ARE HERE</div></div>
+    <div class="card">
+      <div class="kicker" id="playKicker">Situation</div>
+      <h2 class="q" id="playQ"></h2>
+    </div>
+    <div class="opts" id="playOpts"></div>
+    <div class="feedback" id="playFb"></div>
+    <button class="btn primary" id="btnNext" style="display:none">NEXT&nbsp; →</button>
+    <button class="btn ghost" id="btnQuit">ABANDON RUN</button>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section class="screen" id="scr-result">
+    <div class="scorecard">
+      <div class="bignum"><span id="resScore">0</span><small>/100</small></div>
+      <p class="planline" id="resLine"></p>
+      <div class="breakdown" id="resBreak"></div>
+    </div>
+    <button class="btn primary" id="btnShare">⧉&nbsp; COPY RESULT CARD</button>
+    <div class="copied" id="shareMsg"></div>
+    <div class="row">
+      <button class="btn ghost" id="btnAgain">↻&nbsp; TRAIN THIS DAY</button>
+      <button class="btn ghost" id="btnHome">HOME</button>
+    </div>
+    <p class="small">The score comes from a public rubric — no rankings, no invented percentages. Just your plan, graded against real guidance.</p>
+  </section>
+
+  <!-- ============ HOW SCORING WORKS ============ -->
+  <section class="screen" id="scr-how">
+    <div class="card">
+      <div class="kicker">Open book</div>
+      <div class="daytitle">HOW SCORING WORKS</div>
+      <p class="body" style="margin-top:10px">Every decision is graded with the same five questions, in this order. The earlier a question applies, the more it weighs:</p>
+      <ul class="rubric" style="margin-top:14px">
+        <li><span class="n">01</span><span><b>Immediate risk to life.</b> Does this choice keep you alive in the next ten minutes?</span></li>
+        <li><span class="n">02</span><span><b>Reversibility.</b> If it's wrong, can you undo it — or does it close a door forever?</span></li>
+        <li><span class="n">03</span><span><b>Chance of rescue.</b> Does it make you easier to find, or does it move you away from help?</span></li>
+        <li><span class="n">04</span><span><b>Time cost.</b> Does it spend the minutes you actually have — light, warmth, strength?</span></li>
+        <li><span class="n">05</span><span><b>Secondary dangers.</b> Does it trade one problem for a worse one (smoke, carbon monoxide, a second fall)?</span></li>
+      </ul>
+      <p class="body" style="margin-top:14px">Each decision has one best answer worth full marks. When two answers are genuinely defensible, both score — and the feedback tells you why.</p>
+      <div class="src" style="margin-top:14px"><b>HONESTY NOTE —</b> Scenarios built from public survival guidance (FEMA/Ready.gov, Red Cross, US Army, NPS). A training game, not a substitute for official guidance.</div>
+    </div>
+    <button class="btn ghost" id="btnHowBack">←&nbsp; BACK</button>
+  </section>
+
+  <!-- ============ ARCHIVE ============ -->
+  <section class="screen" id="scr-archive">
+    <div class="card">
+      <div class="kicker">Training mode</div>
+      <div class="daytitle">THE ARCHIVE</div>
+      <p class="body" style="margin-top:10px">Replay any previous day. Training runs don't touch your streak — they're for learning the rubric, not for points.</p>
+    </div>
+    <div class="arch" id="archList"></div>
+    <button class="btn ghost" id="btnArchBack">←&nbsp; BACK</button>
+  </section>
+
+  <footer>LAST SIGNAL · ONE SITUATION A DAY<br>STAY ON THE FREQUENCY</footer>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   LAST SIGNAL — data (VERBATIM from v1: scenarios, decisions, options,
+   pts, why, point, source — unchanged. Only the presentation changed.)
+   pts: 0..10 per option. Weights [40,30,30] applied in scoring.
+===================================================================== */
+const SCENARIOS = [
+{
+  id:"house-fire",
+  title:"Fire in the House",
+  source:"FEMA / Ready.gov — Home Fire Safety; NFPA escape-planning guidance",
+  intro:"The smoke alarm wakes you at 2:40 AM. There is a bitter smell in the air and a faint orange flicker under your bedroom door.",
+  conditions:[
+    ["Location","Upstairs bedroom, two-story house"],
+    ["Conditions","Night. Smoke in the hallway"],
+    ["Help","Fire department ≈ 8 min away"],
+    ["You have","Phone on the nightstand, clothes, a closed bedroom door"]
+  ],
+  decisions:[
+    { q:"You smell smoke and the alarm is screaming. What is your very first move?",
+      point:"feeling the door before opening it",
+      options:[
+        {t:"Get low, crawl to the door, and feel it with the back of your hand before opening it.", pts:10, why:"Correct. Smoke and heat rise — the air near the floor is cleaner. A hot door means fire on the other side; the back of your hand tests it without gripping a hot knob. (Ready.gov)"},
+        {t:"Stand up and throw the door open to see what's happening.", pts:0, why:"Standing puts your head in the hottest, most toxic layer of smoke — and opening a hot door can feed the fire with oxygen and blast heat in."},
+        {t:"Open the window and shout for help first.", pts:5, why:"A window gives you air and a place to be seen — but check the door first: it tells you whether your escape route is still open."},
+        {t:"Grab your documents, laptop and valuables before leaving.", pts:0, why:"Two or three breaths of smoke can incapacitate you. Everything in that drawer is replaceable; you are not."}
+      ]},
+    { q:"The door is cool. The hallway has light smoke drifting through it. What now?",
+      point:"closing doors behind you on the way out",
+      options:[
+        {t:"Stay low, go straight outside, and close every door behind you as you pass.", pts:10, why:"Correct. Closed doors slow fire and smoke dramatically, and going directly out is the whole plan. Nothing inside is worth a detour."},
+        {t:"Shout a warning into each doorway as you move toward the exit, without stopping.", pts:8, why:"Also defensible. Alerting others matters — as long as your feet never stop moving toward the exit and you never go deeper into the house."},
+        {t:"Go back in to search room by room for the family cat.", pts:0, why:"Re-entering or delaying for pets is a leading cause of civilian fire deaths. Tell the firefighters where the animal was — they have breathing gear."},
+        {t:"Soak a towel, breathe through it, and take your time getting out.", pts:5, why:"A wet cloth filters a little smoke, but it buys far less time than it feels like. Your escape window is measured in breaths — spend them moving."}
+      ]},
+    { q:"You're outside on the lawn. A neighbor says your cat is still inside — and the fire crew hasn't arrived yet.",
+      point:"staying out once you're out",
+      options:[
+        {t:"Stay out. When crews arrive, tell them exactly where the cat was last seen.", pts:10, why:"Correct. Once you're out, stay out. Conditions inside change in seconds, and crews are trained and equipped for exactly this."},
+        {t:"Slip back in fast while the flames still look small.", pts:0, why:"Many fire victims are found just inside doors they re-entered through. 'Looks small' from the lawn says nothing about the smoke inside."},
+        {t:"Open the front door wide so the cat can find its own way out.", pts:5, why:"The instinct is kind, but an open door feeds the fire oxygen and can turn the doorway into a chimney. Let the crew manage openings."},
+        {t:"Aim the garden hose through a window to knock the fire down.", pts:0, why:"A garden hose can't control a structure fire — and every second on it delays the 911 call that actually brings help."}
+      ]}
+  ]
+},
+{
+  id:"thin-ice",
+  title:"Through the Ice",
+  source:"US Coast Guard & US Army cold-water / ice self-rescue guidance",
+  intro:"Halfway across the frozen lake the ice sings, cracks — and gives way. You're in black water up to your waist, arms on the broken edge.",
+  conditions:[
+    ["Location","Frozen lake, 200 m from shore"],
+    ["Conditions","−8 °C, late afternoon, wind rising"],
+    ["Help","At least 20 min away"],
+    ["You have","Waterproof phone pouch, winter clothes, a backpack"]
+  ],
+  decisions:[
+    { q:"The first ten seconds in the water decide everything. What do you do?",
+      point:"turning back the way you came",
+      options:[
+        {t:"Control your breathing, face the direction you came from, and kick until your body is horizontal.", pts:10, why:"Correct. The ice behind you held your weight minutes ago — it's the strongest way back. Getting horizontal spreads your load so you can slide out instead of breaking more ice."},
+        {t:"Try to stand up on the lake bottom.", pts:0, why:"The bottom here is deep mud, and standing concentrates all your weight on one point of already-broken ice."},
+        {t:"Slip out of your backpack and swim under the ice edge toward shore.", pts:0, why:"Never go under the ice sheet voluntarily. People who duck under almost never find the hole again."},
+        {t:"Hold the edge and shout continuously until someone comes.", pts:5, why:"Being heard matters — but cold shock gives you only minutes of useful movement. Rescue yourself first; you can shout while you work."}
+      ]},
+    { q:"You're horizontal at the edge of the hole, kicking. How do you get out?",
+      point:"rolling away from the hole",
+      options:[
+        {t:"Pull and kick up onto the ice — then roll away from the hole before getting up.", pts:10, why:"Correct. Rolling spreads your weight across the widest possible area of thin ice. Standing up right at the edge is how people go in twice."},
+        {t:"Climb straight up using only your arms.", pts:5, why:"Arms alone usually slide you back in — the kick does the real work. Half a technique here is better than none, but it fails often."},
+        {t:"Break the ice ahead of you to make a channel toward shore.", pts:0, why:"Every extra minute immersed is heat you can't get back. Breaking more ice just makes the swim longer."},
+        {t:"Rest in the water, holding the edge, to save your strength.", pts:0, why:"Cold water drains heat roughly 25× faster than air. Waiting in it is the most dangerous option on this list."}
+      ]},
+    { q:"You're out — soaked through, 200 m from shore, wind cutting through your clothes.",
+      point:"getting dry and sheltered before anything else",
+      options:[
+        {t:"Crawl the first stretch, walk once the ice is thick, then get to shelter and out of the wet clothes immediately.", pts:10, why:"Correct. Wet clothing plus wind is a hypothermia clock. Shelter and dry layers are now more urgent than food, fire or rest."},
+        {t:"Sprint for shore to warm yourself up with the effort.", pts:5, why:"Movement does generate heat — but sprinting on suspect ice risks a second breakthrough, and the second immersion is far worse. Crawl first, then move briskly."},
+        {t:"Sit down and wait for help so you don't fall in again.", pts:0, why:"Still, wet and in wind is exactly how hypothermia takes people within sight of shore."},
+        {t:"Stop and build a fire on the ice before moving.", pts:0, why:"You have no dry tinder and no time to waste. Fire is a shelter tool — and you're not at shelter yet."}
+      ]}
+  ]
+},
+{
+  id:"flash-flood",
+  title:"Water in the Canyon",
+  source:"National Weather Service — “Turn Around, Don't Drown®” flood safety",
+  intro:"A storm you can't see is raining in the mountains upstream. The dry wash crossing your desert road has started to flow — and it's rising.",
+  conditions:[
+    ["Location","Desert canyon road, low water crossing"],
+    ["Conditions","Storm upstream, water rising fast"],
+    ["Help","Weak phone signal, town 30 min away"],
+    ["You have","Your car, a full tank, high ground 100 m back"]
+  ],
+  decisions:[
+    { q:"Water is flowing across the dip in the road — maybe 15 cm deep, and climbing. Your call?",
+      point:"never driving into floodwater",
+      options:[
+        {t:"Turn around and drive back to high ground the way you came.", pts:10, why:"Correct. Most flood deaths happen in vehicles. The NWS rule exists because of this exact moment: turn around, don't drown."},
+        {t:"Cross quickly now, before it gets any deeper.", pts:0, why:"Just 15 cm of moving water can knock an adult down, and 30–60 cm can float a car. 'Quickly' doesn't change the physics."},
+        {t:"Park on the crossing and wait for the water to pass.", pts:0, why:"Flash floods surge without warning, and the crossing is the single most dangerous place to be when the surge arrives."},
+        {t:"Get out and wade in to test the depth first.", pts:0, why:"Moving floodwater hides drop-offs, debris and open manholes. Never walk through it — there is no safe test."}
+      ]},
+    { q:"A wall of muddy water and debris is now visible, roaring down the canyon toward the road.",
+      point:"climbing to high ground, not riding it out",
+      options:[
+        {t:"Abandon the car and climb to the highest ground you can reach.", pts:10, why:"Correct. When water is coming at you, elevation is the only currency that matters. Cars can be replaced; high ground can't be improvised later."},
+        {t:"Climb onto the roof of the car and ride it out there.", pts:5, why:"Better than the water — but a car can be floated and rolled by a real surge. Solid high ground wins whenever it's reachable."},
+        {t:"Stay inside, seatbelt on, windows up, and wait it out.", pts:0, why:"A sealed car in a flash flood becomes a trap. If it floats or rolls, the seatbelt works against you."},
+        {t:"Try to outdrive the flood along the canyon road.", pts:0, why:"The road ahead may already be washed out, and floodwater moves faster than it looks. You can't outrun water in its own channel."}
+      ]},
+    { q:"An hour later the water has dropped. The road is mud, branches and silt — and looks mostly fine.",
+      point:"respecting the road after the water drops",
+      options:[
+        {t:"Wait until it's fully clear, inspect from solid ground, and drive only if the road surface is visibly intact.", pts:10, why:"Correct. Hidden washouts under innocent-looking pavement kill people after the flood is over. If in doubt, don't cross."},
+        {t:"Drive through the shallow remainder — it looks fine now.", pts:0, why:"'Looks fine' is the problem: silt can hide a missing roadbed exactly where the water ran deepest."},
+        {t:"Walk the crossing first, wading the leftover flow to check it.", pts:0, why:"Still-moving water plus hidden holes is the same trap as before, just quieter."},
+        {t:"Stay on high ground and call for a tow even though you're safe and dry.", pts:5, why:"Cautious — and caution is never punished out here. But if conditions are clearly stable and the road verifiably intact, careful self-recovery is reasonable."}
+      ]}
+  ]
+},
+{
+  id:"desert-breakdown",
+  title:"Dead Engine, 43 Degrees",
+  source:"National Park Service — desert travel & vehicle-breakdown guidance",
+  intro:"Your engine coughs and dies on a remote desert road. No signal. The dashboard thermometer says 43 °C, and the last car passed an hour ago.",
+  conditions:[
+    ["Location","Remote desert road, 40 km from town"],
+    ["Conditions","43 °C, full sun, no shade but the car"],
+    ["Help","No cell signal; traffic ≈ 1 car/hour"],
+    ["You have","2 L of water, a hat, hazard triangles, a mirror"]
+  ],
+  decisions:[
+    { q:"No signal, no engine, brutal heat. What's the plan?",
+      point:"staying with the vehicle",
+      options:[
+        {t:"Stay with the car. It's your shelter — and the easiest thing on this landscape for rescuers to spot.", pts:10, why:"Correct. The NPS repeats it in every desert guide: a vehicle is visible from the air and the road; a person on foot is not. Most desert rescues find the car first."},
+        {t:"Start walking back toward town while it's still light.", pts:0, why:"Walking in extreme heat multiplies your water loss and shrinks your survival window. This is the decision that turns a breakdown into a fatality."},
+        {t:"Walk up the ridge you can see, just to try for a phone signal.", pts:5, why:"The temptation is real — but in 43 °C there is no 'short walk'. If you must try, it's the riskiest acceptable gamble, and most guides say don't."},
+        {t:"Rest in the car's shade and postpone all decisions until nightfall.", pts:5, why:"Conserving energy in shade is sound — but signaling and preparation belong to daylight hours, when aircraft and drivers can see you."}
+      ]},
+    { q:"Two liters of water, unknown wait. How do you manage it?",
+      point:"rationing sweat, not water",
+      options:[
+        {t:"Sip steadily and stay still in the shade. Ration your sweat — not your water.", pts:10, why:"Correct, word for word from desert-survival guidance. Dehydrating yourself to 'save' water just brings the emergency closer; reducing activity is what actually saves water."},
+        {t:"Save every drop for later, in case rescue takes days.", pts:0, why:"Water in the bottle does you no good. The classic fatal mistake is being found dehydrated next to a full canteen."},
+        {t:"Drink it all now so your body 'stores' it.", pts:5, why:"Your body can't store surplus water — the excess is gone within the hour. Steady sipping is the efficient pattern."},
+        {t:"Use the water to keep your clothes wet for evaporative cooling.", pts:5, why:"Wet clothing does cool you briefly, but it spends your drinking reserve at desert speed. Shade and stillness cool you for free."}
+      ]},
+    { q:"An aircraft passes far off, twice an hour. A car might come. How do you get found?",
+      point:"making yourself impossible to miss",
+      options:[
+        {t:"Hood up, bright cloth and triangles out, mirror flashes at any aircraft — and stay near the car.", pts:10, why:"Correct. An open hood signals 'breakdown' from the air, a mirror flash carries for kilometers, and everything works only if you're beside the vehicle when it works."},
+        {t:"Light a smoky fire with the spare tire right now, at midday.", pts:5, why:"Smoke is a genuine signal — but midday heat, fire risk next to a fuel-carrying car, and burning your spare make it a later resort, not a first move."},
+        {t:"Leave a note on the windshield and walk out at night when it's cooler.", pts:0, why:"Night walking on desert terrain means cactus, drops and twisted ankles — and you abandon the one large, findable object you own."},
+        {t:"Sleep inside the car with the windows fully closed to save energy.", pts:0, why:"A closed car in desert sun becomes an oven within the hour. Shade with ventilation is survival; a sealed box is not."}
+      ]}
+  ]
+},
+{
+  id:"lost-hiker",
+  title:"Off the Trail at Dusk",
+  source:"US Forest Service / NPS — S.T.O.P. protocol & lost-hiker guidance",
+  intro:"The trail markers stopped twenty minutes ago. Now the light is going, the temperature is dropping — and you finally admit it: you're lost.",
+  conditions:[
+    ["Location","Forest, off-trail, unknown direction"],
+    ["Conditions","Dusk. Dropping to 2 °C tonight"],
+    ["Help","Phone at 8%, no signal"],
+    ["You have","Light jacket, a whistle, half a snack bar, a lighter"]
+  ],
+  decisions:[
+    { q:"You're lost, light is fading, and panic is knocking. First move?",
+      point:"stopping instead of walking it off",
+      options:[
+        {t:"S.T.O.P. — Sit down, Think, Observe, Plan. Stop moving before dark.", pts:10, why:"Correct. The protocol exists because walking while lost is how small problems become search-and-rescue cases. A still person is findable; a moving one is a rumor."},
+        {t:"Push on faster — you can probably still find the trail before dark.", pts:0, why:"'Probably' plus fading light plus rough ground is the standard recipe for a night out with a broken ankle."},
+        {t:"Follow the creek downhill at a jog — water always leads to people.", pts:5, why:"Water genuinely does lead downhill to civilization — eventually. But moving at dusk in creek terrain is how ankles break, and night changes the whole problem."},
+        {t:"Climb the nearest ridge right now to get your bearings.", pts:0, why:"The climb spends your last energy and your last light, and may strand you exposed on a ridge for a 2 °C night."}
+      ]},
+    { q:"Night is coming and it will be cold. What gets built first?",
+      point:"shelter and insulation before fire and food",
+      options:[
+        {t:"Shelter and insulation from the ground — a thick bed of dry material and a windbreak — before anything else.", pts:10, why:"Correct. Cold ground drains body heat faster than cold air. Tonight's enemy is exposure, and insulation is the weapon — fire and food can wait their turn."},
+        {t:"Build the biggest fire you can, first thing.", pts:5, why:"Fire is real comfort and a real signal — but without shelter, wind steals its heat as fast as you make it. Shelter first, then fire in its protection."},
+        {t:"Keep walking all night to stay warm through movement.", pts:0, why:"Movement in the dark means falls, and exhaustion destroys the judgment you'll need at dawn."},
+        {t:"Eat all your food now for energy to get through the night.", pts:5, why:"Some fuel helps — but food is tomorrow's problem. Nobody was ever rescued from a snack shortage at 2 AM; exposure is tonight's killer."}
+      ]},
+    { q:"Morning. Once — just once — you hear a distant whistle and voices. Then nothing.",
+      point:"staying put and signaling in threes",
+      options:[
+        {t:"Stay exactly where you are. Answer with three whistle blasts, keep bright cloth visible, and respond whenever you hear them.", pts:10, why:"Correct. Three of anything — blasts, flashes, shouts — is the universal distress signal. Searchers close in on a fixed point; staying put is an active decision, not giving up."},
+        {t:"Head toward where you think the sound came from.", pts:0, why:"Sound bends and echoes in forest until direction is a guess. Leaving your spot breaks the search pattern that was about to find you."},
+        {t:"Shout back continuously until you're hoarse.", pts:5, why:"Answering is right — but a whistle carries much farther than a voice and costs nothing. Shouting spends the instrument you need for the next call."},
+        {t:"Light a big smoky signal fire and leave it burning while you scout the ridge.", pts:0, why:"An unattended fire in dry forest can start a wildfire — turning one lost hiker into a regional emergency."}
+      ]}
+  ]
+}
+,
+{
+  id:"winter-outage",
+  title:"The House Goes Cold",
+  source:"Ready.gov winter-storm guidance; CDC carbon-monoxide safety; American Red Cross",
+  intro:"The ice storm took the power twelve hours ago. The house is down to 8 °C and falling — and your elderly father is visiting.",
+  conditions:[
+    ["Location","Your house, power out 12+ hours"],
+    ["Conditions","Ice storm ongoing, −12 °C outside"],
+    ["Help","Roads iced over; crews delayed"],
+    ["You have","Gas stove, a charcoal grill in the garage, blankets, layered clothing"]
+  ],
+  decisions:[
+    { q:"The indoor temperature is dropping fast. What's the first priority?",
+      point:"layering up and closing off one warm room",
+      options:[
+        {t:"Dress everyone in layers, close off one room, block the drafts, and live in that room.", pts:10, why:"Correct. One small, sealed, occupied room holds body heat remarkably well. Layers and draft-blocking are the fastest heat you own."},
+        {t:"Bring the charcoal grill inside to cook and warm the room at the same time.", pts:0, why:"Charcoal indoors is one of the leading causes of fatal carbon monoxide poisoning in outages. CO is colorless and odorless — people simply don't wake up."},
+        {t:"Run the gas oven with its door open to heat the kitchen.", pts:5, why:"It does add some heat — but an open oven raises CO levels and was never designed as a heater. Layers and one closed room work better and safer."},
+        {t:"Everyone sleeps in the car in the closed garage, engine running for heat.", pts:0, why:"An idling car in a closed garage fills the house with carbon monoxide. This exact setup kills families every winter."}
+      ]},
+    { q:"A neighbor offers to lend you his portable generator. How do you run it?",
+      point:"the 20-foot rule for generators",
+      options:[
+        {t:"Outside only — at least 6 m (20 ft) from any window or door, exhaust pointing away from the house.", pts:10, why:"Correct, per the CDC: generators belong outdoors and far from openings. Distance is the entire rule — exhaust drifts, and doors open."},
+        {t:"In the garage with the door cracked open for ventilation.", pts:0, why:"A cracked door does not stop CO from migrating into the house. Garages are attached to homes; the gas doesn't respect the doorway."},
+        {t:"Skip it until morning — setting up in the cold isn't worth it.", pts:5, why:"Perfectly safe from CO — but it forfeits a night of heat you could have had safely, and tonight is when the house gets coldest."},
+        {t:"Top up its fuel while it's running so you don't have to restart it.", pts:0, why:"Refueling a hot, running generator is a fire and burn hazard. Shut it down, let it cool, then refuel."}
+      ]},
+    { q:"Your father is shivering hard, seems confused, and his skin feels cold to the touch.",
+      point:"warming the core first in hypothermia",
+      options:[
+        {t:"Treat it as hypothermia: warm his core first — blankets, the warmest room, body heat — and call emergency services.", pts:10, why:"Correct. Confusion plus cold skin is serious hypothermia, not 'feeling chilly'. Core-first, gradual warming, and professional help on the way."},
+        {t:"Put him straight into a hot shower to warm him up fast.", pts:0, why:"Sudden hot water can shock a hypothermic body and drop blood pressure dangerously. Gradual, core-first is the rule."},
+        {t:"Give him a shot of spirits to 'warm his blood'.", pts:0, why:"Alcohol feels warm because it dilates surface vessels — which actually speeds up core heat loss. The comfort is real; the warmth is a lie."},
+        {t:"Get him doing jumping jacks to generate his own heat.", pts:5, why:"Movement genuinely helps a mild chill — but confusion marks serious hypothermia, and hard exertion in that state can trigger collapse. Gentle handling and core warmth are the priority."}
+      ]}
+  ]
+},
+{
+  id:"rip-current",
+  title:"The Rip",
+  source:"NOAA / National Weather Service rip-current safety; US Lifesaving Association",
+  intro:"You waded out for one more swim — and the bottom vanished. The beach is shrinking fast and swimming at it isn't working. You're in a rip current.",
+  conditions:[
+    ["Location","Ocean beach, beyond the breakers"],
+    ["Conditions","Moderate surf, you're being pulled seaward"],
+    ["Help","Lifeguard stand 300 m down the beach"],
+    ["You have","Your swimsuit, your lungs, a cool head — if you keep it"]
+  ],
+  decisions:[
+    { q:"The current is pulling you out and swimming toward shore is getting you nowhere. What do you do?",
+      point:"swimming parallel to the beach",
+      options:[
+        {t:"Don't fight it. Float, signal for help, and swim parallel to shore to get out of the current.", pts:10, why:"Correct. Rip currents pull you away from shore, not under it. The current is narrow — swimming parallel exits its grip, and floating keeps you alive while you do it."},
+        {t:"Sprint straight at the beach as hard as you possibly can.", pts:0, why:"Even strong swimmers lose this race. Exhaustion against the current is how most rip-current drownings happen."},
+        {t:"Dive down and swim along the bottom toward shore.", pts:0, why:"There's no weaker current waiting for you on the bottom — just less air. Rips are a surface problem with a surface solution."},
+        {t:"Try to stand up and walk back in.", pts:5, why:"If your feet genuinely touch, walking is fine — but in a rip you're usually past standing depth, and trying costs the energy floating would save."}
+      ]},
+    { q:"You've floated, stayed calm — and the pull has weakened. You're still far out. Now what?",
+      point:"angling back in with the waves once the pull dies",
+      options:[
+        {t:"Swim parallel until you're fully out of the current, then angle back to shore, riding the waves in.", pts:10, why:"Correct. Out first, then in — and let the breaking waves, which push toward shore, do half the work on the way back."},
+        {t:"Keep treading water where you are until someone notices you.", pts:5, why:"Floating buys time and signaling matters — but the escape window is open now. Use the calm to exit, don't spend it waiting."},
+        {t:"Shout and wave with one arm while swimming straight at the beach.", pts:0, why:"Straight at the beach is straight back into the current you just escaped — now with one arm busy waving."},
+        {t:"Let the current carry you further out past the breakers and just wait there.", pts:5, why:"Rips do die beyond the breakers, and floating out is a real last-resort strategy — but an active parallel escape with signaling beats passive waiting while you still have strength."}
+      ]},
+    { q:"Back on the sand, shaky but safe. Fifty meters away, a kid is now caught in the same rip — and there's no lifeguard in sight.",
+      point:"throw, don't go",
+      options:[
+        {t:"Don't go back in. Throw anything that floats toward the kid, point, and shout for a lifeguard and 911.", pts:10, why:"Correct — 'throw, don't go'. The USLA is blunt about it: most would-be rescuers who drown enter the water unequipped. A thrown cooler, board or ring is a rescue; your body is a second victim."},
+        {t:"Swim back out — you just escaped it, you know the way now.", pts:0, why:"You're exhausted and un-equipped, and the rip hasn't changed. This is precisely how single drownings become double drownings."},
+        {t:"Form a human chain from the beach out to the kid.", pts:0, why:"Chains break — and when they break, the sea gets several victims at once. It's a classic multi-fatality pattern."},
+        {t:"Wade in waist-deep holding a cooler lid out for them to grab.", pts:5, why:"Staying at waist depth with flotation extended is the outer edge of the safe version — but throwing from dry sand achieves the same reach without putting you in the current's reach."}
+      ]}
+  ]
+}
+];
+
+/* =====================================================================
+   OPT_UI — NEW in v2: big touch buttons. [icon, short action label]
+   per option, in the exact order of SCENARIOS decisions/options.
+   The full option text still shows in the feedback ("You chose: …").
+===================================================================== */
+const OPT_UI = {
+"house-fire": [
+  [["🚪","Crawl low · feel the door"],["💨","Throw the door open"],["📣","Window — shout for help"],["💼","Grab your valuables"]],
+  [["🚪","Stay low · close doors behind you"],["📣","Shout warnings, keep moving"],["🐱","Go back for the cat"],["🧣","Wet towel · take your time"]],
+  [["🚒","Stay out · brief the crew"],["🔥","Slip back inside"],["🚪","Open the front door wide"],["🚿","Hose through the window"]]
+],
+"thin-ice": [
+  [["🦵","Turn back · kick horizontal"],["🧍","Try to stand up"],["🧊","Duck under the ice"],["📣","Hold on · shout"]],
+  [["🔄","Pull, kick — then ROLL"],["💪","Climb with arms only"],["⛏️","Break a channel ahead"],["🥶","Rest in the water"]],
+  [["🏠","Crawl, walk, get dry"],["🏃","Sprint for shore"],["🪑","Sit down and wait"],["🔥","Build a fire on the ice"]]
+],
+"flash-flood": [
+  [["↩️","Turn around — high ground"],["🚗","Cross quickly, now"],["🅿️","Park on the crossing"],["🥾","Wade in to test the depth"]],
+  [["🧗","Abandon the car · climb"],["🚙","Climb onto the car roof"],["💺","Stay inside, belted"],["🏎️","Try to outdrive it"]],
+  [["🔍","Wait · inspect the road"],["🚗","Drive the shallow remainder"],["🥾","Wade across to check"],["📱","Stay put · call a tow"]]
+],
+"desert-breakdown": [
+  [["🚗","Stay with the car"],["🚶","Walk back to town"],["📶","Climb the ridge for signal"],["🌙","Rest · decide at nightfall"]],
+  [["💧","Sip steadily · stay still"],["🍶","Save every drop for later"],["🚰","Drink it all now"],["👕","Wet your clothes to cool off"]],
+  [["🪞","Hood up · flash the mirror"],["🔥","Burn the spare tire now"],["🌙","Leave a note · walk at night"],["😴","Sleep in the sealed car"]]
+],
+"lost-hiker": [
+  [["🛑","S.T.O.P. — sit, think, plan"],["🏃","Push on faster"],["🏞️","Follow the creek downhill"],["🧗","Climb the ridge right now"]],
+  [["🛖","Shelter & ground insulation first"],["🔥","Build the biggest fire first"],["🌙","Walk all night to stay warm"],["🍫","Eat all your food now"]],
+  [["🔊","Stay put · signal in threes"],["🚶","Head toward the sound"],["🗣️","Shout until you're hoarse"],["🔥","Signal fire · scout the ridge"]]
+],
+"winter-outage": [
+  [["🧥","Layers · seal one warm room"],["♨️","Bring the charcoal grill inside"],["🔥","Run the oven, door open"],["🚗","Sleep in the running car"]],
+  [["🔌","Outside · 20 ft from the house"],["🚪","In the garage, door cracked"],["🌙","Skip it until morning"],["⛽","Refuel it while it's running"]],
+  [["📞","Warm his core · call for help"],["🚿","Hot shower, fast"],["🥃","A shot of spirits"],["🤸","Jumping jacks to warm up"]]
+],
+"rip-current": [
+  [["🏊","Float · swim parallel to shore"],["💪","Sprint straight at the beach"],["🤿","Dive · swim along the bottom"],["🚶","Try to stand and walk in"]],
+  [["🌊","Out, then angle in with the waves"],["🛟","Tread water · wait to be seen"],["👋","Wave · swim straight at the beach"],["🌊","Drift out past the breakers"]],
+  [["🛟","Throw something that floats"],["🏊","Swim back out to the kid"],["⛓️","Form a human chain"],["🧊","Wade in with a cooler lid"]]
+]
+};
+</script>
+
+<script>
+"use strict";
+/* =====================================================================
+   LAST SIGNAL v2 — canvas scene engine
+   Virtual stage: 400 x 300 units, drawn with flat shapes by code.
+   Each scene module:
+     defaults()      -> fresh state object
+     base[step]      -> partial state at the start of each decision
+     draw(g, S, t)   -> draws the whole scene from state S at time t
+                        (ambient life — waves, smoke, sun — comes from t)
+     anims[step][opt] = { d: duration ms, f(p, t) -> state overrides }
+   When an option is tapped, its animation runs (2–4s), THEN the v1
+   feedback appears. The final override is held while feedback shows,
+   so the character keeps reacting (struggling, shivering, safe).
+===================================================================== */
+const VW = 400, VH = 300, TAU = Math.PI * 2;
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const lerp = (a, b, p) => a + (b - a) * p;
+const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const seg = (p, a, b) => clamp01((p - a) / (b - a));
+const sin = Math.sin, cos = Math.cos;
+
+function circ(g, x, y, r, c){ g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+function rect(g, x, y, w, h, c){ g.fillStyle = c; g.fillRect(x, y, w, h); }
+function rr(g, x, y, w, h, r, c){
+  g.fillStyle = c; g.beginPath();
+  if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+  g.fill();
+}
+function line(g, x1, y1, x2, y2, w, c){
+  g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round";
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+}
+function limb(g, x, y, len, a, w, c){ line(g, x, y, x + sin(a) * len, y + cos(a) * len, w, c); }
+function txt(g, s, x, y, size, col, align){
+  g.fillStyle = col || "#fff"; g.font = "700 " + size + "px " + "ui-monospace,Menlo,Consolas,monospace";
+  g.textAlign = align || "center"; g.fillText(s, x, y);
+}
+function glyph(g, s, x, y, size){ g.font = size + "px sans-serif"; g.textAlign = "center"; g.fillText(s, x, y); }
+
+/* standing/walking figure. (x,y) = feet. angles: 0 = straight down, + swings forward (facing dir). */
+function person(g, o){
+  const s = o.s || 1, x = o.x, y = o.y, f = o.face || 1;
+  const skin = o.skin || "#e8b08a", shirt = o.shirt || "#c8452c", pants = o.pants || "#2e4a66";
+  const hipY = y - 20 * s, lean = (o.lean || 0) * f;
+  const shX = x + sin(lean) * 17 * s, shY = hipY - cos(lean) * 17 * s;
+  limb(g, x, hipY, 20 * s, (o.legL == null ?  .18 : o.legL) * f, 5 * s, pants);
+  limb(g, x, hipY, 20 * s, (o.legR == null ? -.18 : o.legR) * f, 5 * s, pants);
+  limb(g, x, hipY, 19 * s, lean, 8.5 * s, shirt);
+  limb(g, shX, shY, 15 * s, (o.armL == null ?  .25 : o.armL) * f, 4.5 * s, shirt);
+  limb(g, shX, shY, 15 * s, (o.armR == null ? -.25 : o.armR) * f, 4.5 * s, shirt);
+  const hx = shX + sin(lean) * 9 * s, hy = shY - cos(lean) * 9 * s;
+  circ(g, hx, hy, 6.5 * s, skin);
+  if (o.hair) circ(g, hx, hy - 3.5 * s, 5.5 * s, o.hair);
+  if (o.hat){ rr(g, hx - 7 * s, hy - 10 * s, 14 * s, 4 * s, 2 * s, o.hat); }
+  return { hx, hy, shX, shY, hipY };
+}
+/* figure lying/crawling low: (x,y) = ground line under the body */
+function proneFigure(g, o){
+  const s = o.s || 1, x = o.x, y = o.y, f = o.face || 1;
+  const skin = o.skin || "#e8b08a", shirt = o.shirt || "#c8452c", pants = o.pants || "#2e4a66";
+  rr(g, x - 20 * s * f, y - 11 * s, 40 * s, 9 * s, 4.5 * s, shirt);           // torso horizontal
+  circ(g, x + 24 * s * f, y - 8 * s, 6 * s, skin);                            // head at front
+  limb(g, x - 18 * s * f, y - 4 * s, 13 * s, 2.4 * f, 4.5 * s, pants);        // back leg trailing
+  limb(g, x - 6 * s * f, y - 3 * s, 12 * s, 1.9 * f, 4.5 * s, pants);         // mid leg
+  limb(g, x + 16 * s * f, y - 5 * s, 13 * s, (o.reach == null ? .9 : o.reach) * f, 4 * s, shirt); // front arm
+}
+/* swimmer seen from above (head + shoulders + stroking arms) */
+function topSwimmer(g, x, y, o){
+  const s = o.s || 1, ph = o.phase || 0, mode = o.mode || "tread";
+  const skin = o.skin || "#e8b08a", shirt = o.shirt || "#c8452c";
+  // splashes
+  if (mode === "struggle" || mode === "swim"){
+    const n = mode === "struggle" ? 7 : 4;
+    for (let i = 0; i < n; i++){
+      const p = (ph * 1.4 + i * .37) % 1;
+      circ(g, x + (i - (n - 1) / 2) * 7 * s, y - 4 * s + p * 10 * s, 1.8 * s, "rgba(255,255,255," + (0.75 * (1 - p)) + ")");
+    }
+  }
+  // arms
+  const sp = mode === "swim" ? 9 : mode === "struggle" ? 13 : 2.2;
+  const a1 = sin(ph * sp) * (mode === "float" ? .2 : .95);
+  const a2 = sin(ph * sp + Math.PI) * (mode === "float" ? .2 : .95);
+  const shY = y - 2 * s;
+  limb(g, x - 7 * s, shY, 15 * s, -1.9 + a1 * .8, 4.5 * s, shirt);
+  limb(g, x + 7 * s, shY, 15 * s, -1.9 - a2 * .8 + 0 * 1, 4.5 * s, shirt);
+  if (mode === "wave"){ limb(g, x + 7 * s, shY, 16 * s, -2.9, 4.5 * s, shirt); }
+  // body + head
+  rr(g, x - 8 * s, y - 4 * s, 16 * s, 20 * s, 7 * s, shirt);
+  circ(g, x, y - 9 * s, 6.5 * s, skin);
+  if (o.cap) circ(g, x, y - 10.5 * s, 5.5 * s, o.cap);
+}
+/* procedural smoke / spray particles rising from (x,y) */
+function puffs(g, x, y, t, n, spread, rise, col, aMax){
+  for (let i = 0; i < n; i++){
+    const p = (t * .16 + i / n) % 1;
+    const px = x + sin(p * 5 + i * 1.7) * spread * p;
+    circ(g, px, y - p * rise, 3 + p * 11, col.replace("A", String((aMax || .5) * (1 - p))));
+  }
+}
+function check(g, x, y, s, col){
+  line(g, x - 7 * s, y, x - 2 * s, y + 6 * s, 3.5 * s, col || "#69ff7a");
+  line(g, x - 2 * s, y + 6 * s, x + 8 * s, y - 7 * s, 3.5 * s, col || "#69ff7a");
+}
+function warn(g, x, y, s){
+  txt(g, "!", x, y, 22 * s, "#ff5347");
+}
+function zzz(g, x, y, t, s){
+  const p = (t * .5) % 1;
+  txt(g, "z", x + p * 8 * s, y - p * 14 * s, (11 + p * 5) * s, "rgba(200,210,255," + (1 - p) + ")");
+}
+function shiverLines(g, x, y, t, s){
+  const j = sin(t * 40) * 1.2 * s;
+  line(g, x - 12 * s + j, y - 20 * s, x - 15 * s + j, y - 8 * s, 1.6 * s, "rgba(160,220,255,.7)");
+  line(g, x + 12 * s - j, y - 20 * s, x + 15 * s - j, y - 8 * s, 1.6 * s, "rgba(160,220,255,.7)");
+}
+
+/* ================= SCENE 7 (built first — today's showcase): RIP CURRENT =================
+   Top-down: sand at the bottom, ocean above, a darker rip channel running
+   seaward (up) with chevron arrows. Parallel = sideways. It reads instantly. */
+const SCENE_RIP = {
+  defaults(){ return { sx:200, sy:118, mode:"tread", ph:0, kid:0, kidX:205, kidY:118, kidMode:"struggle",
+                       ring:0, ringX:0, ringY:0, hero:0, chain:0, pull:1, msg:0 }; },
+  base: [
+    { sx:200, sy:118, mode:"tread", pull:1 },
+    { sx:200, sy:66,  mode:"tread", pull:.45 },
+    { sx:330, sy:262, mode:"hero", kid:1, kidX:205, kidY:118, kidMode:"struggle", pull:.8 }
+  ],
+  draw(g, S, t){
+    // water
+    rect(g, 0, 0, VW, 244, "#0d5a74");
+    rect(g, 0, 0, VW, 244, "rgba(10,40,70,.25)");
+    // rip channel (darker band) + seaward chevrons
+    rect(g, 168, 0, 64, 244, "rgba(4,32,52," + (0.35 + 0.25 * S.pull) + ")");
+    g.fillStyle = "rgba(255,255,255," + (0.25 + 0.45 * S.pull) + ")";
+    for (let i = 0; i < 4; i++){
+      const yy = ((i * 62 - t * 34 * (0.4 + S.pull)) % 248 + 248) % 248;
+      g.beginPath(); g.moveTo(186, yy); g.lineTo(200, yy - 11); g.lineTo(214, yy); g.lineTo(214, yy + 6); g.lineTo(200, yy - 5); g.lineTo(186, yy + 6); g.fill();
+    }
+    // breaking waves near shore
+    for (let r = 0; r < 3; r++){
+      const yy = 196 + r * 16;
+      g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 2.5; g.beginPath();
+      for (let x = 0; x <= VW; x += 10){
+        const yo = sin(x * .045 + t * 2.2 + r * 1.3) * 3;
+        x === 0 ? g.moveTo(x, yy + yo) : g.lineTo(x, yy + yo);
+      }
+      g.stroke();
+    }
+    // sand
+    rect(g, 0, 244, VW, 56, "#d9b878");
+    rect(g, 0, 244, VW, 5, "#bfe6ef");
+    txt(g, "S H O R E", 352, 292, 10, "rgba(120,90,40,.55)");
+    txt(g, "RIP CURRENT", 200, 16, 10, "rgba(255,255,255,.5)");
+    // kid (decision 3)
+    if (S.kid){
+      topSwimmer(g, S.kidX, S.kidY + sin(t * 3) * 2, { s:.8, phase:t, mode:S.kidMode, shirt:"#2e7d4f", cap:"#ffd23e" });
+      if (S.kidMode === "struggle") txt(g, "HELP!", S.kidX + 26, S.kidY - 14, 11, "#ffd23e");
+    }
+    // thrown float ring
+    if (S.ring){
+      g.strokeStyle = "#ff5347"; g.lineWidth = 5;
+      g.beginPath(); g.arc(S.ringX, S.ringY, 10, 0, TAU); g.stroke();
+      g.strokeStyle = "#fff"; g.lineWidth = 2;
+      g.beginPath(); g.arc(S.ringX, S.ringY, 10, .4, 1.4); g.stroke();
+      g.beginPath(); g.arc(S.ringX, S.ringY, 10, Math.PI + .4, Math.PI + 1.4); g.stroke();
+    }
+    // human chain (decision 3, bad option)
+    if (S.chain > 0){
+      const n = 4;
+      for (let i = 0; i < n; i++){
+        const cx = 330 - i * 34 * S.chain, cy = 252 - i * 30 * S.chain;
+        const brk = S.chain > .85 && i === 2;
+        topSwimmer(g, cx + (brk ? -8 : 0), cy + (brk ? -10 : 0), { s:.75, phase:t + i, mode: S.chain > .85 ? "struggle" : "tread", shirt:"#7a4fb0" });
+        if (i < n - 1 && !(S.chain > .85 && i === 1))
+          line(g, cx - 8, cy - 4, cx - 34 * S.chain - -8 + 8, cy - 30 * S.chain - 4, 3, "#e8b08a");
+      }
+    }
+    // hero swimmer (decisions 1–2) or hero standing on sand (decision 3)
+    if (S.mode === "hero"){
+      const hx = S.sx, hy = S.sy;
+      person(g, { x:hx, y:hy + 26, s:.95, face:-1, shirt:"#c8452c",
+                  armL: S.hero === 2 ? -2.6 : .3, armR: S.hero === 1 ? -2.9 : -.3,
+                  legL:.12, legR:-.12 });
+      if (S.hero === 1) txt(g, "OVER HERE!", hx - 34, hy - 16, 11, "#fff");
+    } else {
+      const bob = S.mode === "struggle" ? sin(t * 9) * 3 : sin(t * 2.4) * 2;
+      topSwimmer(g, S.sx, S.sy + bob, { s:1, phase:t, mode:S.mode, shirt:"#c8452c" });
+      if (S.mode === "sink"){ circ(g, S.sx, S.sy + 6, 16, "rgba(13,90,116,.55)"); }
+      if (S.msg === 1) check(g, S.sx + 22, S.sy - 24, 1.1);
+      if (S.msg === 2) warn(g, S.sx + 22, S.sy - 20, 1.1);
+    }
+  },
+  anims: [
+    [ // D1
+      { d:3000, f(p){ const q = ease(seg(p, 0, .7)); return { sx: lerp(200, 292, q), sy: lerp(118, 128, q), mode: p < .75 ? "swim" : "tread", msg: p > .8 ? 1 : 0 }; } },
+      { d:3000, f(p){ const drag = ease(seg(p, .25, 1)); return { sx:200, sy: lerp(lerp(118, 146, seg(p, 0, .3)), 74, drag), mode: p < .25 ? "swim" : "struggle", msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ const under = seg(p, .15, .45) * (1 - seg(p, .6, .85)); return { sx:200, sy: lerp(118, 62, ease(seg(p, .5, 1))), mode: under > .4 ? "sink" : "tread", msg: p > .85 ? 2 : 0 }; } },
+      { d:2600, f(p){ return { sx:200, sy: lerp(118, 130, sin(p * Math.PI) * .6 + seg(p, .7, 1) * .4), mode:"tread", msg: p > .85 ? 0 : 0 }; } }
+    ],
+    [ // D2 (base: far out, pull weak)
+      { d:3200, f(p){ const a = ease(seg(p, 0, .45)), b = ease(seg(p, .45, 1));
+          return { sx: lerp(lerp(200, 296, a), 306, b), sy: lerp(lerp(66, 74, a), 196, b), mode: p < .9 ? "swim" : "tread", msg: p > .85 ? 1 : 0 }; } },
+      { d:2800, f(p){ return { sx:200, sy: lerp(66, 84, ease(p)), mode:"wave", msg:0 }; } },
+      { d:3000, f(p){ const inn = seg(p, 0, .4), out = ease(seg(p, .45, 1)); return { sx:200, sy: lerp(lerp(66, 138, inn), 82, out), mode: p < .45 ? "wave" : "struggle", msg: p > .85 ? 2 : 0 }; } },
+      { d:2800, f(p){ return { sx:200, sy: lerp(66, 34, ease(p)), mode:"float", msg:0 }; } }
+    ],
+    [ // D3 (hero on sand, kid in the rip)
+      { d:3200, f(p){ const a = seg(p, .1, .55); const rx = lerp(322, 205, a), ry = lerp(240, 118, a) - sin(a * Math.PI) * 55;
+          const caught = seg(p, .6, 1); return { hero:1, ring: p > .1 ? 1 : 0, ringX: rx, ringY: ry,
+            kidMode: caught > .5 ? "float" : "struggle", kidX: lerp(205, 214, caught), kidY: lerp(118, 124, caught), msg:0 }; } },
+      { d:3200, f(p){ const a = ease(seg(p, 0, .55)); return { hero:0, mode:"x", sx: lerp(330, 208, a), sy: lerp(258, 96, a), kidMode:"struggle",
+            kidY: lerp(118, 92, ease(seg(p, .5, 1))), msg: p > .85 ? 2 : 0 }; } },
+      { d:3000, f(p){ return { chain: ease(seg(p, 0, .6)), kidMode:"struggle", msg: p > .85 ? 2 : 0 }; } },
+      { d:2800, f(p){ const a = ease(seg(p, 0, .5)); return { hero:2, sx: lerp(330, 316, a), sy: lerp(262, 250, a), kidY: lerp(118, 138, ease(seg(p, .4, 1))), kidMode:"tread", msg:0 }; } }
+    ]
+  ]
+};
+
+/* ================= SCENE 1: HOUSE FIRE — cutaway house, smoke, night ================= */
+const SCENE_FIRE = {
+  defaults(){ return { hx:92, pose:"stand", doorOpen:0, smoke:1, hall:0, out:0, truck:0, cat:0, hose:0, towel:0, msg:0, dark:0 }; },
+  base: [
+    { hx:92, pose:"stand", smoke:1 },
+    { hx:252, pose:"crouch", smoke:1.2, hall:1 },
+    { hx:322, pose:"out", smoke:1.6, out:1 }
+  ],
+  draw(g, S, t){
+    rect(g, 0, 0, VW, VH, "#0b1026");                                    // night
+    circ(g, 356, 34, 13, "#cfd8ea"); circ(g, 350, 30, 11, "#0b1026");    // moon
+    // house cutaway
+    rect(g, 30, 52, 300, 218, "#241a12");
+    rect(g, 30, 52, 300, 8, "#3a2a18");
+    line(g, 30, 162, 330, 162, 4, "#3a2a18");                            // floor between storeys
+    // bedroom: bed + dresser + window
+    rr(g, 44, 128, 74, 20, 3, "#5a3b52"); rr(g, 44, 116, 16, 16, 3, "#7a5570");
+    rr(g, 150, 122, 44, 26, 2, "#4a3520");
+    rect(g, 34, 66, 26, 44, "#16283f"); line(g, 47, 66, 47, 110, 2, "#2c4a6e"); line(g, 34, 88, 60, 88, 2, "#2c4a6e");
+    // bedroom door (upper right) with fire glow beneath
+    const dx = 268;
+    const glow = .55 + sin(t * 9) * .2;
+    rect(g, dx - 3, 156, 34, 4, "rgba(255,110,30," + (S.hall ? .25 : glow) + ")");
+    g.save(); g.translate(dx, 160); g.rotate(-S.doorOpen * 1.15); rect(g, 0, -96, 6, 96, "#6e4a26"); g.restore();
+    // hallway + stairs (upper right -> lower right)
+    line(g, 300, 162, 356, 262, 5, "#3a2a18");
+    for (let i = 0; i < 5; i++) line(g, 306 + i * 11, 176 + i * 20, 322 + i * 11, 176 + i * 20, 3, "#3a2a18");
+    // ground floor: front door + sofa
+    rr(g, 60, 226, 66, 22, 3, "#37424e");
+    rect(g, 330, 196, 26, 74, "#6e4a26");
+    // lawn
+    rect(g, 0, 270, VW, 30, "#12240f"); rect(g, 330, 262, 70, 10, "#1a3316");
+    // smoke in the house — from the door gap, thickening with S.smoke
+    puffs(g, 262, 150, t, Math.round(4 + S.smoke * 3), 12 + S.smoke * 10, 66, "rgba(150,150,160,A)", .34 * S.smoke);
+    if (S.hall) puffs(g, 300, 158, t + 2, 4, 16, 50, "rgba(150,150,160,A)", .22 * S.smoke);
+    if (S.doorOpen > .5) puffs(g, 250, 120, t + 1, 7, 26, 90, "rgba(120,120,130,A)", .5);
+    if (S.out) puffs(g, 120, 60, t, 6, 20, 60, "rgba(150,150,160,A)", .4);
+    if (S.dark) rect(g, 30, 52, 300, 218, "rgba(5,5,10," + S.dark * .45 + ")");
+    // fire truck (D3 good)
+    if (S.truck > 0){
+      const tx = lerp(430, 336, S.truck);
+      rr(g, tx, 238, 58, 26, 4, "#c0272d"); rr(g, tx + 38, 226, 22, 16, 3, "#c0272d");
+      circ(g, tx + 13, 266, 7, "#222"); circ(g, tx + 45, 266, 7, "#222");
+      if (sin(t * 10) > 0) circ(g, tx + 48, 220, 4, "#ff5347"); else circ(g, tx + 48, 220, 4, "#ffd23e");
+    }
+    // cat (D3 mid)
+    if (S.cat > 0){
+      const cx = lerp(338, 392, S.cat), cy = 268 + sin(t * 18) * 1.5;
+      rr(g, cx - 9, cy - 6, 18, 8, 4, "#8a8f98"); circ(g, cx + 10, cy - 7, 5, "#8a8f98");
+      line(g, cx - 9, cy - 5, cx - 15, cy - 12, 2.5, "#8a8f98");
+    }
+    // hose stream (D3 bad)
+    if (S.hose){
+      g.strokeStyle = "rgba(140,200,255,.75)"; g.lineWidth = 3; g.beginPath();
+      g.moveTo(S.hx + 8, 246); g.quadraticCurveTo(240, 190, 128, 120); g.stroke();
+    }
+    // hero
+    if (S.pose === "out"){
+      person(g, { x:S.hx, y:288, s:1, face:-1, shirt:"#c8452c", armL: S.truck ? -2.7 : .25, armR:-.25, legL:.14, legR:-.14 });
+      if (S.msg === 1) check(g, S.hx - 24, 226, 1);
+      if (S.msg === 2) warn(g, S.hx - 24, 230, 1);
+    } else if (S.pose === "crawl"){
+      proneFigure(g, { x:S.hx, y:158, s:.95, face:1, reach: S.hall ? .9 : 2.2 });
+      if (S.towel) rr(g, S.hx + 20, 142, 12, 8, 3, "#bcd8e8");
+    } else if (S.pose === "crouch"){
+      person(g, { x:S.hx, y:160, s:.82, face:1, shirt:"#c8452c", lean:.35, armL:1.9, armR:.4, legL:.5, legR:-.4 });
+    } else if (S.pose === "cough"){
+      const P = person(g, { x:S.hx, y:160, s:1, face:1, shirt:"#c8452c", lean:.3, armL:2.4, armR:2.2, legL:.2, legR:-.2 });
+      txt(g, "×", P.hx + 8, P.hy + 2, 11, "#ff5347"); txt(g, "×", P.hx - 8, P.hy + 2, 11, "#ff5347");
+    } else {
+      person(g, { x:S.hx, y:160, s:1, face:1, shirt:"#c8452c",
+                  armL: S.pose === "shout" ? -2.8 : .25, armR:-.25, legL:.14, legR:-.14,
+                  hat: null });
+      if (S.pose === "shout"){ txt(g, "!", S.hx - 18, 108, 16, "#ffd23e"); txt(g, "!", S.hx - 30, 118, 12, "rgba(255,210,62,.6)"); }
+    }
+    if (S.msg === 1 && S.pose !== "out") check(g, 306, 74, 1);
+    if (S.msg === 2 && S.pose !== "out") warn(g, 306, 78, 1);
+  },
+  anims: [
+    [ // D1 — bedroom, door unchecked
+      { d:3000, f(p){ const a = ease(seg(p, 0, .55)); return { hx: lerp(92, 238, a), pose: p < .15 ? "stand" : "crawl", msg: p > .8 ? 1 : 0 }; } },
+      { d:3000, f(p){ const a = ease(seg(p, 0, .4)), b = seg(p, .45, .75); return { hx: lerp(92, 252, a), pose: b > .3 ? "cough" : "stand", doorOpen: b, smoke: 1 + b * 1.6, msg: p > .8 ? 2 : 0 }; } },
+      { d:2800, f(p){ const a = ease(seg(p, 0, .45)); return { hx: lerp(92, 66, a), pose: p > .45 ? "shout" : "stand", msg: 0 }; } },
+      { d:3000, f(p){ const a = ease(seg(p, 0, .4)); return { hx: lerp(92, 168, a), pose:"stand", smoke: 1 + seg(p, .4, 1) * 1.8, dark: seg(p, .5, 1), msg: p > .8 ? 2 : 0 }; } }
+    ],
+    [ // D2 — hallway (base: crouched at the door)
+      { d:3200, f(p){ const a = ease(seg(p, 0, .8)); return { hx: lerp(252, 330, a), pose: p < .75 ? "crawl" : "out", doorOpen: seg(p, 0, .25), out: seg(p, .7, 1), msg: p > .85 ? 1 : 0 }; } },
+      { d:3200, f(p){ const a = ease(seg(p, 0, .8)); return { hx: lerp(252, 330, a), pose: p < .75 ? "shout" : "out", out: seg(p, .7, 1), msg: p > .85 ? 1 : 0 }; } },
+      { d:3000, f(p){ const a = ease(seg(p, 0, .5)); return { hx: lerp(252, 120, a), pose:"crawl", smoke: 1.2 + seg(p, .4, 1) * 1.6, dark: seg(p, .45, 1) * .9, msg: p > .8 ? 2 : 0 }; } },
+      { d:3200, f(p){ const a = ease(seg(p, .25, .95)); return { hx: lerp(252, 330, a), pose: p < .2 ? "crouch" : (p < .8 ? "crawl" : "out"), towel: p > .15 ? 1 : 0, out: seg(p, .75, 1), msg: 0 }; } }
+    ],
+    [ // D3 — outside on the lawn
+      { d:3200, f(p){ return { pose:"out", truck: ease(seg(p, .3, .9)), msg: p > .8 ? 1 : 0 }; } },
+      { d:2800, f(p){ const a = ease(seg(p, 0, .45)); return { hx: lerp(322, 342, a), pose:"out", smoke: 1.6 + seg(p, .4, 1) * 1.4, dark: seg(p, .4, 1), msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ return { pose:"out", cat: ease(seg(p, .35, .95)), smoke: 1.6 + seg(p, .2, .8) * 1.2, msg: 0 }; } },
+      { d:2800, f(p){ return { pose:"out", hose: p > .15 ? 1 : 0, msg: p > .8 ? 2 : 0 }; } }
+    ]
+  ]
+};
+
+/* ================= SCENE 2: THIN ICE — frozen lake, hole, shore ================= */
+const SCENE_ICE = {
+  defaults(){ return { mode:"inwater", hx:205, hy:172, roll:0, shore:0, crack:0, hole2:0, fire:0, melt:0, pale:0, msg:0 }; },
+  base: [
+    { mode:"inwater", hx:205 },
+    { mode:"edge", hx:205 },
+    { mode:"onice", hx:150 }
+  ],
+  draw(g, S, t){
+    rect(g, 0, 0, VW, 168, "#aebfd2");                                        // pale sky
+    circ(g, 52, 40, 16, "#e8eef4");
+    rect(g, 0, 168, VW, 132, "#dcebf2");                                     // ice sheet
+    rect(g, 0, 168, VW, 4, "#ffffff");
+    // shore + cabin (right)
+    rect(g, 336, 120, 64, 48, "#c8d8de");
+    rr(g, 344, 128, 34, 26, 2, "#6e4a26"); rect(g, 344, 122, 34, 7, "#54381c");
+    rect(g, 356, 138, 9, 16, "#3a2812");
+    for (const tx of [330, 388]){ line(g, tx, 168, tx, 128, 5, "#3f5a3a"); circ(g, tx, 118, 13, "#4a6e46"); }
+    // cracks
+    g.strokeStyle = "rgba(90,130,160,.65)"; g.lineWidth = 1.6;
+    const cr = [[150,176,178,186],[238,180,268,190],[120,190,168,196],[250,196,286,204]];
+    cr.forEach((c, i) => { if (i / cr.length < S.crack + .25){ g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(c[2], c[3]); g.stroke(); } });
+    line(g, 176, 172, 196, 182, 1.6, "rgba(90,130,160,.65)"); line(g, 214, 172, 232, 184, 1.6, "rgba(90,130,160,.65)");
+    // the hole — dark water
+    rr(g, 178, 166, 56, 16, 8, "#0d2c40");
+    for (let i = 0; i < 3; i++){ const p = (t * .7 + i * .33) % 1; g.strokeStyle = "rgba(160,220,255," + (0.5 * (1 - p)) + ")"; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(206, 174, 6 + p * 16, 0, TAU); g.stroke(); }
+    if (S.hole2){ rr(g, 246, 168, 44, 13, 7, "#0d2c40"); }
+    if (S.melt){ circ(g, 150, 176, 8 + S.melt * 16, "rgba(13,44,64,.5)"); }
+    const skin = S.pale ? "#d9c8bd" : "#e8b08a";
+    if (S.mode === "inwater"){
+      // head + arms on the ice edge, body hidden by the sheet
+      const bob = sin(t * 2.2) * 1.5, shv = S.pale ? sin(t * 34) * 1.4 : 0;
+      circ(g, S.hx + shv, 158 + bob, 8, skin);
+      line(g, S.hx - 6, 166 + bob, S.hx - 24, 170, 5, "#7a3b2e");
+      line(g, S.hx + 6, 166 + bob, S.hx + 24, 170, 5, "#7a3b2e");
+      for (let i = 0; i < 4; i++){ const p = (t * 1.2 + i * .3) % 1; circ(g, S.hx - 16 + i * 10, 172 - p * 6, 1.8, "rgba(255,255,255," + (0.8 * (1 - p)) + ")"); }
+      if (S.pale) shiverLines(g, S.hx, 176, t, 1);
+    } else if (S.mode === "edge"){
+      // horizontal at the edge, kicking
+      const kick = sin(t * 10) * 4;
+      rr(g, S.hx - 44, 158, 48, 11, 5, "#7a3b2e");
+      circ(g, S.hx + 8, 158, 7.5, skin);
+      line(g, S.hx - 42, 164, S.hx - 56, 168 + kick, 5, "#2e4a66");
+      line(g, S.hx - 42, 164, S.hx - 56, 168 - kick, 5, "#2e4a66");
+      line(g, S.hx + 4, 162, S.hx + 22, 168, 4.5, "#7a3b2e");
+    } else if (S.mode === "roll"){
+      const a = S.roll * Math.PI * 2;
+      g.save(); g.translate(S.hx, 162); g.rotate(a);
+      rr(g, -20, -6, 40, 11, 5, "#7a3b2e"); circ(g, 24, -1, 7, skin);
+      line(g, -14, 4, -20, 12, 4.5, "#2e4a66"); line(g, 10, 4, 14, 12, 4.5, "#2e4a66");
+      g.restore();
+    } else if (S.mode === "hole2"){
+      circ(g, S.hx, 160 + sin(t * 2.4) * 1.5, 8, skin);
+      line(g, S.hx - 6, 168, S.hx - 22, 172, 5, "#7a3b2e"); line(g, S.hx + 6, 168, S.hx + 22, 172, 5, "#7a3b2e");
+      warn(g, S.hx + 24, 148, 1);
+    } else { // onice / shore / sit / fire
+      if (S.mode === "sit"){
+        person(g, { x:S.hx, y:182, s:.8, face:1, skin, shirt:"#7a3b2e", lean:.15, armL:.9, armR:.9, legL:1.35, legR:1.5 });
+        shiverLines(g, S.hx, 182, t, .9);
+      } else if (S.mode === "fire"){
+        person(g, { x:S.hx, y:186, s:.95, face:-1, skin, shirt:"#7a3b2e", armL:-.5, armR:-.4, legL:.3, legR:-.3 });
+        // little fire on the ice
+        line(g, 138, 178, 158, 170, 3, "#5a4028"); line(g, 158, 178, 140, 170, 3, "#5a4028");
+        const fl = 6 + sin(t * 11) * 2;
+        circ(g, 149, 168, fl, "rgba(255,120,30,.85)"); circ(g, 149, 170, fl * .55, "rgba(255,200,60,.9)");
+      } else {
+        const wk = S.mode === "walk" ? sin(t * 7) * .5 : 0;
+        person(g, { x:S.hx, y:186, s:.95, face:1, skin, shirt:"#7a3b2e",
+                    legL: S.mode === "crawl" ? 1.2 : wk, legR: S.mode === "crawl" ? 1.5 : -wk,
+                    armL: S.mode === "crawl" ? 1.8 : -wk * .7, armR: S.mode === "crawl" ? 2.2 : wk * .7,
+                    lean: S.mode === "crawl" ? .9 : .05 });
+        // drips while soaked
+        if (!S.shore) for (let i = 0; i < 3; i++){ const p = (t * .9 + i * .4) % 1; circ(g, S.hx - 6 + i * 6, 168 + p * 14, 1.5, "rgba(90,160,220,.8)"); }
+        if (S.shore) check(g, S.hx + 6, 128, 1);
+      }
+    }
+    if (S.msg === 1) check(g, 60, 60, 1.2);
+    if (S.msg === 2) warn(g, 60, 64, 1.2);
+  },
+  anims: [
+    [ // D1 — in the water
+      { d:3000, f(p){ return { mode: p < .2 ? "inwater" : "edge", msg: p > .8 ? 1 : 0 }; } },
+      { d:2800, f(p){ return { mode:"inwater", hy: 172, pale: seg(p, .4, 1) * .6, msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ const u = seg(p, .2, .5) * (1 - seg(p, .55, .85)); return { mode:"inwater", pale: u * .5 + seg(p, .6, 1) * .4, msg: p > .8 ? 2 : 0 }; } },
+      { d:2800, f(p){ return { mode:"inwater", pale: seg(p, .3, 1) * .8, msg: 0 }; } }
+    ],
+    [ // D2 — at the edge
+      { d:3200, f(p){ const r = seg(p, .45, .9); return { mode: p < .45 ? "edge" : "roll", hx: lerp(205, 138, ease(r)), roll: r, msg: p > .85 ? 1 : 0 }; } },
+      { d:3000, f(p){ const s = sin(seg(p, 0, .8) * Math.PI * 2) * 10; return { mode:"edge", hx: 205 + s * (1 - seg(p, .8, 1)), pale: seg(p, .6, 1) * .5, msg: 0 }; } },
+      { d:3000, f(p){ return { mode:"edge", crack: seg(p, .2, .8), pale: seg(p, .5, 1) * .6, msg: p > .8 ? 2 : 0 }; } },
+      { d:2800, f(p){ return { mode:"inwater", pale: seg(p, .2, 1), msg: p > .8 ? 2 : 0 }; } }
+    ],
+    [ // D3 — out, soaked, 200 m from shore
+      { d:3400, f(p){ const a = seg(p, 0, .4), b = seg(p, .4, .85); return { mode: p < .4 ? "crawl" : "walk", hx: lerp(lerp(150, 235, ease(a)), 330, ease(b)), shore: seg(p, .8, 1), msg: p > .85 ? 1 : 0 }; } },
+      { d:3000, f(p){ const a = ease(seg(p, 0, .5)); return { mode: p < .5 ? "walk" : "hole2", hx: lerp(150, 262, a), hole2: seg(p, .45, .6), crack: seg(p, .3, .55), msg: p > .8 ? 2 : 0 }; } },
+      { d:2800, f(p){ return { mode:"sit", pale: seg(p, .2, 1), msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ return { mode:"fire", melt: seg(p, .35, 1), msg: p > .8 ? 2 : 0 }; } }
+    ]
+  ]
+};
+
+/* ================= SCENE 3: FLASH FLOOD — desert canyon road ================= */
+function drawCar(g, x, y, o){
+  o = o || {};
+  const col = o.col || "#b8452e", s = o.s || 1, f = o.flip ? -1 : 1;
+  g.save(); g.translate(x, y); g.scale(f * s, s); if (o.tilt) g.rotate(o.tilt);
+  rr(g, -30, -16, 60, 15, 4, col);
+  rr(g, -17, -27, 32, 13, 4, col);
+  rect(g, -13, -25, 12, 9, "#bcd8e8"); rect(g, 3, -25, 10, 9, "#bcd8e8");
+  if (o.driver) circ(g, -6, -20, 4.5, "#e8b08a");
+  if (o.hood) { g.save(); g.translate(24, -16); g.rotate(-.8); rect(g, 0, -3, 18, 4, col); g.restore(); }
+  circ(g, -18, 0, 7, "#1c1c1c"); circ(g, 18, 0, 7, "#1c1c1c");
+  circ(g, -18, 0, 3, "#888"); circ(g, 18, 0, 3, "#888");
+  g.restore();
+}
+const SCENE_FLOOD = {
+  defaults(){ return { carX:86, carY:238, flip:0, carMode:"drive", hero:0, hx:120, water:.35, surge:0, climb:0, roof:0, gap:0, tow:0, msg:0 }; },
+  base: [
+    { carX:86, carY:238, water:.35 },
+    { carX:120, carY:238, water:.55, surge:.25 },
+    { carX:52, carY:222, water:.12, hero:1, hx:120 }
+  ],
+  draw(g, S, t){
+    rect(g, 0, 0, VW, VH, "#d9a05a");                                        // desert sky heat
+    circ(g, 348, 36, 17, "#ffdf8a");
+    // canyon mesas
+    rect(g, 0, 60, 66, 240, "#9c5a30"); rect(g, 0, 60, 66, 14, "#b06c38");
+    rect(g, 348, 44, 52, 256, "#9c5a30"); rect(g, 348, 44, 52, 14, "#b06c38");
+    // high ground back-left + hill right
+    g.fillStyle = "#b06c38"; g.beginPath(); g.moveTo(0, 300); g.lineTo(0, 208); g.lineTo(120, 232); g.lineTo(150, 300); g.fill();
+    g.fillStyle = "#a8642f"; g.beginPath(); g.moveTo(400, 300); g.lineTo(400, 168); g.lineTo(318, 216); g.lineTo(300, 300); g.fill();
+    // road with dip (the wash crossing)
+    rect(g, 0, 236, VW, 12, "#5c5648");
+    g.fillStyle = "#5c5648"; g.beginPath(); g.moveTo(140, 248); g.lineTo(190, 262); g.lineTo(250, 262); g.lineTo(300, 248); g.lineTo(300, 262); g.lineTo(140, 262); g.fill();
+    if (S.gap){ rect(g, 196, 246, 52, 16, "#2c2620"); }
+    rect(g, 0, 262, VW, 38, "#c98d4e");                                      // sand foreground
+    // flowing water in the wash
+    const wl = 250 - S.water * 14;
+    if (S.water > 0.02){
+      rect(g, 138, wl, 168, 262 - wl, "rgba(70,110,150,.75)");
+      g.strokeStyle = "rgba(255,255,255,.65)"; g.lineWidth = 2;
+      for (let i = 0; i < 3; i++){
+        const yy = wl + 4 + i * 5; g.beginPath();
+        for (let x = 140; x <= 304; x += 8){ const yo = sin(x * .2 + t * 7 + i * 2) * 1.6; x === 140 ? g.moveTo(x, yy + yo) : g.lineTo(x, yy + yo); }
+        g.stroke();
+      }
+    }
+    // the surge — a wall of muddy water coming down the canyon
+    if (S.surge > 0){
+      const sx = lerp(-90, 150, S.surge);
+      g.fillStyle = "rgba(96,74,50,.92)";
+      g.beginPath(); g.moveTo(sx, 190); g.lineTo(sx + 46, 196); g.lineTo(sx + 52, 262); g.lineTo(sx, 262); g.fill();
+      for (let i = 0; i < 4; i++) circ(g, sx + 40 + sin(t * 6 + i * 2) * 5, 196 + i * 14, 6 - i, "rgba(210,190,160,.8)");
+      // debris
+      line(g, sx + 30, 226, sx + 52, 220, 3, "#4a3520"); line(g, sx + 24, 244, sx + 48, 248, 3, "#4a3520");
+    }
+    // car
+    if (S.carMode !== "gone")
+      drawCar(g, S.carX, S.carY + (S.roof ? 0 : 0), { flip: S.flip, tilt: S.carMode === "swept" ? .16 : S.carMode === "sunk" ? .22 : 0, driver: !S.hero });
+    if (S.carMode === "swept" || S.carMode === "sunk")
+      rect(g, S.carX - 34, S.carY - 6, 68, 10, "rgba(70,110,150,.55)");
+    // hero
+    if (S.hero){
+      if (S.climb > 0){
+        person(g, { x:S.hx, y:lerp(252, 196, S.climb), s:.95, face:1, shirt:"#2e6e8e", lean:.3, armL: sin(t * 6) * .6, armR: -sin(t * 6) * .6, legL: sin(t * 6) * .5, legR: -sin(t * 6) * .5 });
+      } else if (S.roof){
+        person(g, { x:S.carX + 2, y:S.carY - 26, s:.8, face:-1, shirt:"#2e6e8e", armL:.9, armR:.9, legL:1.3, legR:1.45 });
+      } else if (S.carMode === "swept"){
+        circ(g, S.carX - 4, S.carY - 30, 6, "#e8b08a"); txt(g, "!", S.carX + 14, S.carY - 36, 13, "#fff");
+      } else {
+        const wk = S.heroWalk ? sin(t * 7) * .5 : 0;
+        person(g, { x:S.hx, y:262, s:.95, face:1, shirt:"#2e6e8e", legL:wk, legR:-wk, armL:-wk * .7, armR: wk * .7 });
+        if (S.tow) check(g, S.hx + 20, 210, 1);
+      }
+    }
+    if (S.tow > 0){
+      const tx = lerp(-50, 66, S.tow);
+      rr(g, tx, 214, 40, 18, 3, "#e0a51f"); rr(g, tx + 26, 204, 16, 12, 3, "#e0a51f");
+      circ(g, tx + 9, 234, 6, "#1c1c1c"); circ(g, tx + 31, 234, 6, "#1c1c1c");
+    }
+    if (S.msg === 1) check(g, 356, 90, 1.2);
+    if (S.msg === 2) warn(g, 356, 94, 1.2);
+  },
+  anims: [
+    [ // D1 — water across the dip
+      { d:3000, f(p){ const a = ease(seg(p, 0, .6)); return { carX: lerp(86, 30, a), flip: seg(p, .1, .4), carY: lerp(238, 226, a), msg: p > .8 ? 1 : 0 }; } },
+      { d:3000, f(p){ const a = ease(seg(p, 0, .45)); return { carX: lerp(86, 216, a), carY: lerp(238, 250, seg(p, .4, .8)), carMode: p < .45 ? "drive" : "swept", water: .35 + seg(p, .4, 1) * .5, msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ return { carX: 190, carY: 246, surge: ease(seg(p, .35, .85)), water: .35 + seg(p, .3, 1) * .75, carMode: p < .8 ? "drive" : "swept", msg: p > .8 ? 2 : 0 }; } },
+      { d:2800, f(p){ const a = seg(p, .15, .5); return { hero: p > .12 ? 1 : 0, hx: lerp(110, 168, ease(a)), heroWalk: p < .6 ? 1 : 0, carX: 96, msg: p > .8 ? 2 : 0, water: .35 + seg(p, .5, 1) * .3 }; } }
+    ],
+    [ // D2 — the wall of water is visible
+      { d:3400, f(p){ return { hero: p > .08 ? 1 : 0, hx: lerp(140, 330, ease(seg(p, .1, .55))), climb: seg(p, .35, .8), surge: ease(seg(p, .3, .9)), water: .55 + seg(p, .4, 1) * .6, carMode: p < .85 ? "drive" : "swept", msg: p > .85 ? 1 : 0 }; } },
+      { d:3000, f(p){ return { hero: p > .1 ? 1 : 0, roof: seg(p, .15, .45), hx: 120, surge: ease(seg(p, .35, .9)), water: .55 + seg(p, .4, 1) * .55, msg: 0 }; } },
+      { d:3000, f(p){ return { surge: ease(seg(p, .3, .85)), water: .55 + seg(p, .35, 1) * .7, carMode: p < .7 ? "drive" : "swept", carX: lerp(120, 150, seg(p, .7, 1)), msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ const a = ease(seg(p, 0, .6)); return { carX: lerp(120, 250, a), gap: seg(p, .55, .7), carMode: p < .62 ? "drive" : "sunk", carY: lerp(238, 252, seg(p, .6, .85)), msg: p > .8 ? 2 : 0 }; } }
+    ],
+    [ // D3 — water dropped, road looks fine
+      { d:3200, f(p){ const a = seg(p, 0, .4); return { hero:1, hx: lerp(120, 176, ease(a)), heroWalk: p < .45 ? 1 : 0, carX: lerp(52, 120, ease(seg(p, .55, .95))), carY: lerp(222, 232, seg(p, .55, .95)), msg: p > .85 ? 1 : 0 }; } },
+      { d:3000, f(p){ const a = ease(seg(p, .1, .6)); return { carX: lerp(52, 214, a), carY: lerp(222, 244, seg(p, .55, .8)), gap: seg(p, .5, .62), carMode: p < .6 ? "drive" : "sunk", hero:1, hx:110, msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ const a = seg(p, .1, .5); return { hero:1, hx: lerp(120, 214, ease(a)), heroWalk: p < .55 ? 1 : 0, pale: 0, msg: p > .8 ? 2 : 0, water: .12 + 0 }; } },
+      { d:3000, f(p){ return { hero:1, hx:96, tow: ease(seg(p, .35, .95)), msg: p > .85 ? 1 : 0 }; } }
+    ]
+  ]
+};
+
+/* ================= SCENE 4: DESERT BREAKDOWN — dead engine, 43°C ================= */
+const SCENE_DESERT = {
+  defaults(){ return { hx:246, mode:"stand", bottle:1, hood:0, smoke:.6, walk:0, ridge:0, fire:0, plane:0, dusk:0, carHeat:0, msg:0 }; },
+  base: [
+    { hx:246, mode:"stand" },
+    { hx:238, mode:"shade", bottle:1 },
+    { hx:246, mode:"stand", bottle:.8 }
+  ],
+  draw(g, S, t){
+    const dusk = S.dusk || 0;
+    rect(g, 0, 0, VW, VH, dusk ? "#3a2c4a" : "#f2c063");
+    circ(g, 330, 44, 20, dusk ? "#c8b8d8" : "#fff3b0");
+    if (!dusk) for (let i = 0; i < 8; i++){ const a = i / 8 * TAU + t * .15; line(g, 330 + cos(a) * 27, 44 + sin(a) * 27, 330 + cos(a) * 34, 44 + sin(a) * 34, 2.5, "rgba(255,220,120,.8)"); }
+    rect(g, 0, 96, 130, 30, "#c98d4e"); rect(g, 250, 84, 150, 42, "#bd8043");   // mesas
+    rect(g, 0, 216, VW, 84, "#e0aa5e");                                        // sand
+    rect(g, 0, 216, VW, 10, "#6b6257");                                        // road
+    // heat shimmer
+    if (!dusk) for (let i = 0; i < 4; i++){ const x = 40 + i * 95 + sin(t * 3 + i) * 4; line(g, x, 210, x + sin(t * 4 + i * 2) * 5, 190, 1.6, "rgba(255,255,255,.35)"); }
+    // cactus
+    line(g, 52, 216, 52, 178, 7, "#3f7a3a"); line(g, 52, 196, 38, 196, 6, "#3f7a3a"); line(g, 38, 196, 38, 184, 6, "#3f7a3a");
+    line(g, 52, 202, 66, 202, 6, "#3f7a3a"); line(g, 66, 202, 66, 190, 6, "#3f7a3a");
+    // the car
+    const cx = 168;
+    drawCar(g, cx, 218, { col:"#7a8894", hood: S.hood > .3, driver: S.mode === "sealed" });
+    if (S.hood > .3) puffs(g, cx + 16, 196, t, 3, 5, 22, "rgba(200,200,200,A)", .4);
+    else if (S.smoke) puffs(g, cx + 22, 200, t, 2, 4, 16, "rgba(120,120,120,A)", .35);
+    if (S.carHeat) rect(g, cx - 28, 188, 56, 26, "rgba(255,80,30," + S.carHeat * .3 + ")");
+    // hazard triangles + bright cloth (D3 good)
+    if (S.tri){ line(g, 96, 226, 106, 210, 3, "#ff7a1a"); line(g, 116, 226, 106, 210, 3, "#ff7a1a"); line(g, 96, 226, 116, 226, 3, "#ff7a1a");
+                line(g, 262, 226, 272, 210, 3, "#ff7a1a"); line(g, 282, 226, 272, 210, 3, "#ff7a1a"); line(g, 262, 226, 282, 226, 3, "#ff7a1a");
+                rect(g, cx - 14, 184, 26, 7, "#ffd23e"); }
+    // spare-tire fire (D3 mid)
+    if (S.fire){
+      circ(g, 268, 222, 13, "#222"); circ(g, 268, 222, 6, "#555");
+      const fl = 9 + sin(t * 12) * 3;
+      circ(g, 268, 206, fl, "rgba(255,120,30,.9)"); circ(g, 268, 210, fl * .55, "rgba(255,200,60,.95)");
+      puffs(g, 268, 196, t, 6, 7, 74, "rgba(40,40,40,A)", .55);
+    }
+    // plane + mirror flashes (D3 good)
+    if (S.plane){
+      const px = lerp(-30, 430, S.plane);
+      g.fillStyle = "#3a3f46"; g.beginPath(); g.moveTo(px, 60); g.lineTo(px + 22, 64); g.lineTo(px + 8, 70); g.lineTo(px - 4, 65); g.fill();
+      if (S.flash){ const f = (t * 2.4) % 1; g.strokeStyle = "rgba(255,255,200," + (1 - f) + ")"; g.lineWidth = 2;
+        for (let i = 0; i < 6; i++){ const a = i / 6 * TAU; line(g, S.hx + 10 + cos(a) * (4 + f * 9), 176 + sin(a) * (4 + f * 9), S.hx + 10 + cos(a) * (8 + f * 13), 176 + sin(a) * (8 + f * 13), 2, "rgba(255,255,200," + (1 - f) + ")"); } }
+    }
+    // water bottle prop
+    if (S.mode === "shade" || S.mode === "pour"){
+      const bx = S.hx - 20, by = 226;
+      rr(g, bx, by - 16, 8, 16, 2, "rgba(150,210,255,.5)");
+      rect(g, bx, by - 16 * S.bottle, 8, 16 * S.bottle, "rgba(60,150,230,.75)");
+    }
+    // hero
+    if (S.mode === "shade"){
+      person(g, { x:S.hx, y:232, s:.9, face:-1, shirt:"#31556e", armL:.95, armR:.95, legL:1.3, legR:1.45, lean:.1 });
+      if (S.wilt) shiverLines(g, S.hx, 232, t * .3, .8);
+    } else if (S.mode === "walk"){
+      const sc = lerp(1, .45, S.walk);
+      person(g, { x:S.hx, y:226, s:sc, face:1, shirt:"#31556e", legL: sin(t * 6) * .45, legR: -sin(t * 6) * .45, armL: -sin(t * 6) * .35, armR: sin(t * 6) * .35 });
+      if (S.walk > .8) txt(g, "…", S.hx + 12, 226 - 52 * sc, 14, "#7a4a20");
+    } else if (S.mode === "ridge"){
+      person(g, { x:S.hx, y:lerp(226, 128, S.ridge), s:.9, face:1, shirt:"#31556e", armL:-2.8, armR:-.3, legL:.3, legR:-.3 });
+      g.strokeStyle = "rgba(255,255,255,.6)"; for (let i = 0; i < 3; i++){ g.beginPath(); g.arc(S.hx + 8, lerp(226, 128, S.ridge) - 46, 6 + i * 6 + sin(t * 5) * 1.5, -.6, .6); g.stroke(); }
+    } else if (S.mode === "sealed"){
+      // hero visible slumped through the windshield is drawn by drawCar(driver)
+    } else {
+      person(g, { x:S.hx, y:230, s:1, face:-1, shirt:"#31556e",
+                  armL: S.flash ? -2.4 : .25, armR: -.25, legL:.14, legR:-.14,
+                  hat:"#e8dcc0" });
+      if (S.mode === "pour") glyph(g, "💧", S.hx - 4, 196, 13);
+    }
+    if (S.mode === "shade" && S.zzz) zzz(g, S.hx + 12, 196, t, .9);
+    if (S.msg === 1) check(g, 52, 140, 1.2);
+    if (S.msg === 2) warn(g, 52, 144, 1.2);
+  },
+  anims: [
+    [ // D1
+      { d:2800, f(p){ return { mode:"shade", hx:228, msg: p > .8 ? 1 : 0 }; } },
+      { d:3200, f(p){ const a = ease(seg(p, 0, .8)); return { mode:"walk", hx: lerp(246, 348, a), walk: a, msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ const a = seg(p, 0, .5), b = seg(p, .55, 1); return { mode: p < .55 ? "ridge" : "stand", hx: lerp(246, 92, ease(a)) * (1 - b) + 246 * b, ridge: a * (1 - b), msg: 0 }; } },
+      { d:2800, f(p){ return { mode:"shade", hx:228, zzz: p > .3 ? 1 : 0, msg: 0 }; } }
+    ],
+    [ // D2 — water management (base: shade by the car)
+      { d:2800, f(p){ return { mode:"shade", hx:238, bottle: lerp(1, .72, ease(p)), msg: p > .8 ? 1 : 0 }; } },
+      { d:3000, f(p){ return { mode:"shade", hx:238, bottle:1, wilt: seg(p, .35, 1), msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ return { mode:"shade", hx:238, bottle: lerp(1, .06, seg(p, 0, .35)), wilt: seg(p, .6, 1) * .7, msg: 0 }; } },
+      { d:3000, f(p){ return { mode:"pour", hx:238, bottle: lerp(1, .3, seg(p, .1, .6)), msg: 0 }; } }
+    ],
+    [ // D3 — getting found
+      { d:3400, f(p){ return { mode:"stand", hx:246, hood: seg(p, .05, .3), tri: p > .3 ? 1 : 0, plane: seg(p, .35, 1), flash: p > .45 ? 1 : 0, smoke:0, msg: p > .85 ? 1 : 0 }; } },
+      { d:3000, f(p){ return { mode:"stand", hx:224, fire: seg(p, .15, .4), msg: 0 }; } },
+      { d:3200, f(p){ const a = ease(seg(p, .25, .95)); return { mode: p < .25 ? "stand" : "walk", hx: lerp(246, 336, a), walk: a, dusk: seg(p, .1, .7), msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ return { mode:"sealed", carHeat: seg(p, .25, 1), smoke:0, msg: p > .8 ? 2 : 0 }; } }
+    ]
+  ]
+};
+
+/* ================= SCENE 5: LOST HIKER — forest at dusk ================= */
+function tree(g, x, gy, s, col){
+  line(g, x, gy, x, gy - 34 * s, 5 * s, "#2c2018");
+  g.fillStyle = col || "#1e4630";
+  g.beginPath(); g.moveTo(x - 17 * s, gy - 26 * s); g.lineTo(x, gy - 62 * s); g.lineTo(x + 17 * s, gy - 26 * s); g.fill();
+  g.beginPath(); g.moveTo(x - 13 * s, gy - 44 * s); g.lineTo(x, gy - 72 * s); g.lineTo(x + 13 * s, gy - 44 * s); g.fill();
+}
+const SCENE_HIKER = {
+  defaults(){ return { hx:200, mode:"stand", dark:0, shelter:0, fire:0, scroll:0, moon:0, whistle:0, shout:0, bar:0, msg:0 }; },
+  base: [
+    { hx:200, mode:"stand", dark:.25 },
+    { hx:200, mode:"stand", dark:.6 },
+    { hx:196, mode:"shelter", dark:.15, shelter:1 }
+  ],
+  draw(g, S, t){
+    // dusk sky bands -> night -> dawn by S.dark (1=night, lower = lighter)
+    const dk = S.dark;
+    rect(g, 0, 0, VW, VH, dk > .5 ? "#0d1626" : "#274058");
+    rect(g, 0, 0, VW, 90, dk > .5 ? "#0a1220" : "#3d5a74");
+    if (dk > .4) circ(g, 338, 40, 11, "#dfe8f2");                       // moon
+    else circ(g, 338, 44, 14, "#f2c063");                               // low sun
+    // far treeline
+    for (let i = 0; i < 9; i++) tree(g, 16 + i * 48 - (S.scroll * 60 % 48), 208, .8, dk > .5 ? "#12291c" : "#26503a");
+    rect(g, 0, 208, VW, 92, dk > .5 ? "#0f2016" : "#1d3a28");           // ground
+    // near trees
+    tree(g, 42 - (S.scroll * 120 % 130), 268, 1.25, dk > .5 ? "#0d2417" : "#1c4530");
+    tree(g, 356 - (S.scroll * 120 % 130), 272, 1.15, dk > .5 ? "#0d2417" : "#1c4530");
+    // creek (D1 mid)
+    if (S.creek){ g.strokeStyle = "rgba(110,180,230,.8)"; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 292); g.quadraticCurveTo(200, 268, 400, 290); g.stroke(); }
+    // shelter — lean-to of branches + leaf bed
+    if (S.shelter > 0){
+      const a = S.shelter;
+      line(g, 168, 252, 208, 208, 6, "#4a3520"); line(g, 208, 208, 236, 252, 6, "#4a3520");
+      for (let i = 0; i < 5; i++) line(g, 176 + i * 12, 246 - i * 7 * a, 190 + i * 12, 232 - i * 7 * a, 3, "#2e5a34");
+      rr(g, 178, 248, 52, 7, 3, "#3f7a3a");
+    }
+    // campfire
+    if (S.fire > 0){
+      const fx = S.fireX || 250, fl = (6 + sin(t * 12) * 2.5) * S.fire;
+      line(g, fx - 10, 258, fx + 10, 250, 3, "#4a3520"); line(g, fx + 10, 258, fx - 10, 250, 3, "#4a3520");
+      circ(g, fx, 244, fl, "rgba(255,120,30,.9)"); circ(g, fx, 248, fl * .55, "rgba(255,205,80,.95)");
+      if (S.fire > 1.2) puffs(g, fx, 236, t, 5, 8, 52, "rgba(90,90,90,A)", .5);
+    }
+    // hero
+    const cold = dk > .55 && !S.shelter;
+    if (S.mode === "sit"){
+      person(g, { x:S.hx, y:262, s:.85, face:1, shirt:"#8e5a1e", armL:.95, armR:.95, legL:1.35, legR:1.5, lean:.12 });
+      if (S.think){ rr(g, S.hx + 14, 196, 34, 22, 6, "rgba(255,255,255,.92)"); txt(g, "?", S.hx + 31, 213, 15, "#274058"); }
+    } else if (S.mode === "lie"){
+      proneFigure(g, { x:S.hx, y:254, s:.95, face:1, shirt:"#8e5a1e" });
+      zzz(g, S.hx + 26, 232, t, .9);
+    } else if (S.mode === "fall"){
+      person(g, { x:S.hx, y:264, s:.9, face:1, shirt:"#8e5a1e", lean:.7, armL:-2.4, armR:2.6, legL:.7, legR:-.5 });
+      txt(g, "✦", S.hx + 14, 216, 13, "#ffd23e");
+    } else {
+      const wk = S.mode === "walk" || S.mode === "run" ? sin(t * (S.mode === "run" ? 11 : 7)) * .55 : 0;
+      const P = person(g, { x:S.hx, y:262, s:1, face:1, shirt:"#8e5a1e",
+                    legL:wk, legR:-wk, armL: S.whistle ? -2.7 : -wk * .7, armR: S.shout ? -2.2 : wk * .7, lean: S.mode === "run" ? .18 : 0 });
+      rr(g, P.shX - 9, P.shY + 1, 7, 13, 2, "#5a4632");                  // backpack
+      if (cold) shiverLines(g, S.hx, 262, t, .9);
+      if (S.bar) glyph(g, "🍫", S.hx + 14, 232, 13);
+    }
+    // whistle signal rings (D3)
+    if (S.whistle){
+      for (let i = 0; i < 3; i++){
+        const p = (t * .8 + i * .33) % 1;
+        g.strokeStyle = "rgba(255,255,255," + (0.75 * (1 - p)) + ")"; g.lineWidth = 2;
+        g.beginPath(); g.arc(S.hx + 8, 224, 6 + p * 30, -.5, .9); g.stroke();
+      }
+      if (S.rescue){ circ(g, 24, 250, 4, "#ffd23e"); circ(g, 44, 254, 4, "#ffd23e"); txt(g, "!", 34, 236, 12, "#ffd23e"); }
+    }
+    if (S.shout){
+      const p = (t * 1.1) % 1;
+      g.strokeStyle = "rgba(255,255,255," + (0.6 * (1 - p) * (1 - S.shout * .4)) + ")"; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(S.hx + 10, 226, 8 + p * 22, -.6, .8); g.stroke();
+    }
+    if (S.msg === 1) check(g, 52, 66, 1.2);
+    if (S.msg === 2) warn(g, 52, 70, 1.2);
+  },
+  anims: [
+    [ // D1 — light fading (base dark .25)
+      { d:3000, f(p){ return { mode: p < .25 ? "stand" : "sit", think: seg(p, .3, .6), dark: .25 + seg(p, .4, 1) * .2, msg: p > .8 ? 1 : 0 }; } },
+      { d:3200, f(p){ const a = seg(p, 0, .8); return { mode: p < .55 ? "run" : (p < .75 ? "fall" : "stand"), hx: lerp(200, 268, ease(a)), scroll: a, dark: .25 + seg(p, .3, 1) * .45, msg: p > .8 ? 2 : 0 }; } },
+      { d:3200, f(p){ const a = seg(p, 0, .6); return { mode:"walk", hx: lerp(200, 262, ease(a)), creek: seg(p, .2, .5), dark: .25 + seg(p, .4, 1) * .4, msg: 0 }; } },
+      { d:3000, f(p){ const a = seg(p, 0, .6); return { mode:"walk", hx: lerp(200, 318, ease(a)), dark: .25 + seg(p, .3, 1) * .45, msg: p > .8 ? 2 : 0 }; } }
+    ],
+    [ // D2 — night coming (base dark .6)
+      { d:3400, f(p){ return { shelter: seg(p, .1, .6), mode: p < .55 ? "stand" : "lie", hx:204, dark:.6, msg: p > .8 ? 1 : 0 }; } },
+      { d:3000, f(p){ return { fire: seg(p, .1, .5), fireX: 252, mode:"sit", hx:216, dark:.6, msg: 0 }; } },
+      { d:3200, f(p){ const a = seg(p, 0, .75); return { mode: p < .6 ? "walk" : "fall", hx: lerp(200, 292, ease(a)), scroll: a, dark: .6 + seg(p, .3, 1) * .3, msg: p > .8 ? 2 : 0 }; } },
+      { d:2800, f(p){ return { mode:"stand", bar: p > .15 && p < .8 ? 1 : 0, dark:.6, msg: 0 }; } }
+    ],
+    [ // D3 — morning, voices heard once (base: at the shelter)
+      { d:3400, f(p){ return { mode:"stand", hx:196, shelter:1, dark:.15, whistle: seg(p, .15, .5), rescue: seg(p, .55, .95), msg: p > .8 ? 1 : 0 }; } },
+      { d:3000, f(p){ const a = seg(p, 0, .7); return { mode:"walk", hx: lerp(196, 96, ease(a)), scroll: -a, shelter: 1 - seg(p, .3, .6), dark:.15, msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ return { mode:"stand", hx:196, shelter:1, dark:.15, shout: seg(p, .1, .9), msg: 0 }; } },
+      { d:3200, f(p){ const a = seg(p, .3, .8); return { mode: p < .3 ? "stand" : "walk", hx: lerp(196, 268, ease(a)), shelter:1, dark:.15, fire: .4 + seg(p, .05, .5) * 1.4, fireX: 150, msg: p > .8 ? 2 : 0 }; } }
+    ]
+  ]
+};
+
+/* ================= SCENE 6: WINTER OUTAGE — the house goes cold ================= */
+const SCENE_WINTER = {
+  defaults(){ return { hx:150, mode:"hero", dad:0, dadX:282, layer:0, grill:0, co:0, oven:0, garage:0, gen:0, genWhere:0, flare:0, warm:0, shower:0, msg:0 }; },
+  base: [
+    { hx:150, dad:1 },
+    { hx:120, dad:1 },
+    { hx:196, dad:1, dadShake:1 }
+  ],
+  draw(g, S, t){
+    if (S.garage){
+      // garage variant: car, exhaust cloud
+      rect(g, 0, 0, VW, VH, "#14161c");
+      rect(g, 20, 40, 360, 230, "#1d2027"); rect(g, 20, 40, 360, 10, "#2c3038");
+      for (let i = 0; i < 5; i++) line(g, 40 + i * 70, 60, 40 + i * 70, 96, 3, "#262a33");
+      drawCar(g, 200, 236, { col:"#4a5a68", driver:1 });
+      puffs(g, 156, 232, t, 7, 26, 40, "rgba(160,160,170,A)", .55);
+      txt(g, "GARAGE", 200, 30, 11, "#5a6270");
+      if (S.msg === 2) warn(g, 330, 90, 1.3);
+      return;
+    }
+    if (S.shower){
+      rect(g, 0, 0, VW, VH, "#101820");
+      rect(g, 120, 30, 160, 240, "#1b2836");
+      line(g, 200, 44, 200, 66, 4, "#7a8894"); line(g, 200, 66, 224, 66, 4, "#7a8894");
+      for (let i = 0; i < 5; i++){ const p = (t * 1.3 + i * .22) % 1; line(g, 206 + i * 4, 72, 204 + i * 4, 72 + p * 60, 1.6, "rgba(160,210,255,.6)"); }
+      puffs(g, 200, 90, t, 6, 30, 60, "rgba(220,230,240,A)", .4);
+      person(g, { x:200, y:250, s:1, face:1, skin:"#d9c8bd", shirt:"#5a6e7e", lean:.55, armL:2.2, armR:2.4, legL:.4, legR:-.3 });
+      txt(g, "✦", 226, 190, 13, "#ff5347");
+      if (S.msg === 2) warn(g, 316, 80, 1.2);
+      return;
+    }
+    // living room
+    rect(g, 0, 0, VW, VH, "#171a21");
+    rect(g, 16, 16, 368, 252, "#1f232e");
+    // window with snow + storm
+    rect(g, 30, 36, 92, 110, "#22374d");
+    for (let i = 0; i < 14; i++){ const p = (t * .5 + i * .13) % 1; circ(g, 36 + (i * 29) % 84, 40 + p * 104, 1.8, "rgba(255,255,255,.85)"); }
+    line(g, 76, 36, 76, 146, 3, "#39424f"); line(g, 30, 91, 122, 91, 3, "#39424f");
+    if (S.layer) rect(g, 30, 36, 92, 110, "rgba(90,60,30,.35)");         // blanket over the window
+    // thermometer — mercury falls unless S.warm
+    rr(g, 356, 40, 10, 62, 5, "#39424f");
+    const merc = S.warm ? .55 : .25 + sin(t * .1) * .03;
+    rect(g, 359, 100 - merc * 56, 4, merc * 56, "#6ab0ff"); circ(g, 361, 106, 7, "#6ab0ff");
+    txt(g, "°C", 361, 32, 10, "#8a94a4");
+    // stove (left) + oven glow
+    rr(g, 30, 196, 54, 56, 3, "#2c3038");
+    circ(g, 44, 208, 6, "#454c58"); circ(g, 66, 208, 6, "#454c58");
+    if (S.oven){ rect(g, 36, 226, 42, 20, "rgba(255,130,40,.85)"); puffs(g, 56, 218, t, 3, 8, 30, "rgba(150,150,150,A)", .3); }
+    // door (right) — closes when layering up
+    g.save(); g.translate(330, 252); g.rotate(S.layer ? 0 : -.5); rect(g, 0, -120, 7, 120, "#4a3a26"); g.restore();
+    rect(g, 330, 128, 34, 124, "rgba(0,0,0,.25)");
+    // floor
+    rect(g, 16, 252, 368, 16, "#26221c");
+    // charcoal grill inside (D1 bad) + CO cloud
+    if (S.grill){
+      rr(g, 176, 224, 44, 16, 5, "#222"); line(g, 184, 240, 180, 252, 3, "#222"); line(g, 212, 240, 216, 252, 3, "#222");
+      circ(g, 190, 226, 4 + sin(t * 7) * 1, "#ff7a30"); circ(g, 204, 226, 3.5, "#ff7a30");
+    }
+    if (S.co > 0) puffs(g, 190, 210, t, Math.round(3 + S.co * 5), 30 + S.co * 40, 120, "rgba(170,170,180,A)", .16 + S.co * .2);
+    // generator placements (D2)
+    if (S.gen && S.genWhere === 1){ // outside, far — seen through window side: draw at right exterior strip
+      rr(g, 336, 226, 34, 22, 3, "#3f7a3a"); rect(g, 342, 218, 10, 8, "#2c3038");
+      line(g, 336, 238, 300, 244, 2, "#e0a51f");
+      txt(g, "20 ft", 330, 210, 10, "#69ff7a");
+      puffs(g, 372, 222, t, 3, 6, 26, "rgba(180,180,190,A)", .35);
+    }
+    if (S.gen && S.genWhere === 2){ // garage door cracked — CO seeping under the interior door
+      puffs(g, 322, 246, t, 5, 14, 44, "rgba(170,170,180,A)", .4);
+    }
+    if (S.flare){ const f = 14 + sin(t * 16) * 5; circ(g, 330, 226, f, "rgba(255,120,30,.9)"); circ(g, 330, 230, f * .6, "rgba(255,200,60,.95)"); }
+    // father in the armchair
+    if (S.dad){
+      rr(g, S.dadX - 24, 196, 48, 56, 6, "#4a3444");
+      const shk = S.dadShake ? sin(t * 30) * 1.6 : 0;
+      const P = person(g, { x:S.dadX + shk, y:244, s:.92, face:-1, skin: S.dadShake ? "#d9c8bd" : "#e0aa84",
+                            shirt:"#5a4a6e", hair:"#c8c8c8", armL:.95, armR:.95, legL:1.3, legR:1.45, lean:.08 });
+      // blankets pile up with S.warm
+      if (S.warm > 0){ rr(g, S.dadX - 20, 216, 40, 12, 4, "#8e3b2e"); if (S.warm > .5) rr(g, S.dadX - 18, 206, 36, 11, 4, "#2e5a8e"); }
+      if (S.dadShake && !S.warm) shiverLines(g, S.dadX, 244, t, .95);
+      if (S.spirits) glyph(g, "🥃", S.dadX - 22, 210, 13);
+    }
+    // hero
+    if (S.mode !== "none"){
+      const P = person(g, { x:S.hx, y:252, s:1, face:1, shirt: S.layer ? "#31556e" : "#7a8894",
+                            armL: S.phone ? -2.6 : .25, armR: S.genCarry ? -1.8 : -.25, legL:.14, legR:-.14 });
+      if (S.layer) line(g, P.shX - 2, P.shY - 2, P.shX - 2, P.shY + 14, 9, "#4682b4"); // extra layer stripe
+      if (S.phone) glyph(g, "📱", P.hx + 12, P.hy + 2, 12);
+    }
+    if (S.msg === 1) check(g, 150, 66, 1.2);
+    if (S.msg === 2) warn(g, 150, 70, 1.2);
+  },
+  anims: [
+    [ // D1 — house dropping fast
+      { d:3200, f(p){ return { layer: seg(p, .15, .6), warm: seg(p, .5, 1) * .5, msg: p > .8 ? 1 : 0 }; } },
+      { d:3200, f(p){ return { grill: seg(p, .1, .4), co: seg(p, .3, 1), dadShake: seg(p, .5, 1) * .7, msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ return { oven: seg(p, .1, .45), co: seg(p, .4, 1) * .45, msg: 0 }; } },
+      { d:3000, f(p){ return { garage: seg(p, .15, .5), msg: p > .8 ? 2 : 0 }; } }
+    ],
+    [ // D2 — the neighbor's generator
+      { d:3200, f(p){ return { gen: seg(p, .15, .45), genWhere:1, warm: seg(p, .45, 1) * .8, msg: p > .8 ? 1 : 0 }; } },
+      { d:3200, f(p){ return { gen: seg(p, .15, .45), genWhere:2, co: seg(p, .35, 1) * .8, msg: p > .8 ? 2 : 0 }; } },
+      { d:2800, f(p){ return { dadShake: seg(p, .3, 1) * .8, msg: 0 }; } },
+      { d:3000, f(p){ return { gen: seg(p, .1, .35), genWhere:1, flare: seg(p, .4, .55) * (1 - seg(p, .6, .9)), msg: p > .8 ? 2 : 0 }; } }
+    ],
+    [ // D3 — father: shivering, confused, cold skin (base dadShake 1)
+      { d:3400, f(p){ return { dadShake: 1 - seg(p, .3, .85), warm: seg(p, .15, .6), phone: seg(p, .35, .8), msg: p > .8 ? 1 : 0 }; } },
+      { d:3000, f(p){ return { shower: seg(p, .15, .5), msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ return { spirits: seg(p, .15, .45), dadShake: 1, msg: p > .8 ? 2 : 0 }; } },
+      { d:3000, f(p){ return { dadShake: 1 - seg(p, .5, .9) * .4, msg: 0 }; } }
+    ]
+  ]
+};
+
+/* registry */
+const SCENES = {
+  "house-fire": SCENE_FIRE,
+  "thin-ice": SCENE_ICE,
+  "flash-flood": SCENE_FLOOD,
+  "desert-breakdown": SCENE_DESERT,
+  "lost-hiker": SCENE_HIKER,
+  "winter-outage": SCENE_WINTER,
+  "rip-current": SCENE_RIP
+};
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   LAST SIGNAL — engine (scoring, streak, card, archive: verbatim v1)
+   - Daily scenario is chosen deterministically from the calendar date.
+   - Season epoch: DAY #1 = 2026-12-19. Scenario = (day-1) % scenarios.
+   - Scoring: per decision, pts/10 * weight; weights = [40,30,30] -> 100.
+   - Streak & best scores live in localStorage only. No backend, no
+     invented player numbers, no percentiles — by design.
+   v2 change: picking an option first PLAYS its consequence animation
+   on the canvas; the v1 feedback appears when the animation ends.
+===================================================================== */
+const EPOCH = Date.UTC(2026, 11, 19);           // 2026-12-19 = DAY #1
+const WEIGHTS = [40, 30, 30];
+const LS = { streak:"ls_streak", last:"ls_last_day", best:"ls_best" };
+
+const $ = id => document.getElementById(id);
+const screens = ["scr-home","scr-play","scr-result","scr-how","scr-archive"];
+function show(id){ screens.forEach(s => $(s).classList.toggle("on", s === id)); window.scrollTo(0,0); }
+
+function dayNumber(d){
+  const now = d || new Date();
+  const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.floor((todayUTC - EPOCH) / 86400000) + 1;
+}
+function scenarioForDay(n){ return SCENARIOS[(((n - 1) % SCENARIOS.length) + SCENARIOS.length) % SCENARIOS.length]; }
+
+function getBest(){ try { return JSON.parse(localStorage.getItem(LS.best) || "{}"); } catch(e){ return {}; } }
+function setBest(map){ try { localStorage.setItem(LS.best, JSON.stringify(map)); } catch(e){} }
+function getStreak(){ return parseInt(localStorage.getItem(LS.streak) || "0", 10) || 0; }
+
+/* ---------- run + stage state ---------- */
+let run = null;   // {day, scenario, mode, step, picks, answered, order, pendingPick}
+const stage = { scen:null, step:0, anim:null, hold:null, timer:null };
+
+function shuffle(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startRun(day, mode){
+  run = { day, scenario: scenarioForDay(day), mode, step: 0, picks: [], answered: false, order: null, pendingPick: null };
+  stage.scen = SCENES[run.scenario.id];
+  renderStep();
+  show("scr-play");
+}
+
+function renderStep(){
+  const sc = run.scenario, d = sc.decisions[run.step];
+  run.answered = false;
+  run.order = shuffle(d.options.map((o, i) => i));
+  stage.step = run.step; stage.anim = null; stage.hold = null;
+  $("progLbl").textContent = "DECISION " + (run.step + 1) + "/3";
+  $("progMode").textContent = run.mode === "daily" ? ("DAY #" + run.day) : ("TRAINING · DAY #" + run.day);
+  [1,2,3].forEach(i => {
+    const seg2 = $("seg" + i);
+    seg2.className = "seg" + (i - 1 < run.step ? " done" : (i - 1 === run.step ? " now" : ""));
+  });
+  $("playKicker").textContent = sc.title + " — decision " + (run.step + 1) + " of 3";
+  $("playQ").textContent = d.q;
+  $("playCap").textContent = "YOU ARE IN THE SCENE — TAP AN ACTION";
+  const ui = OPT_UI[sc.id][run.step];
+  const box = $("playOpts"); box.innerHTML = "";
+  run.order.forEach((optIdx) => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    const ic = document.createElement("span"); ic.className = "ic"; ic.textContent = ui[optIdx][0];
+    const lb = document.createElement("span"); lb.className = "lb"; lb.textContent = ui[optIdx][1];
+    b.appendChild(ic); b.appendChild(lb);
+    b.addEventListener("click", () => pick(optIdx, b));
+    box.appendChild(b);
+  });
+  const fb = $("playFb"); fb.className = "feedback"; fb.innerHTML = "";
+  $("btnNext").style.display = "none";
+}
+
+function pick(optIdx, btn){
+  if (run.answered || stage.anim) return;
+  run.answered = true;
+  run.pendingPick = { optIdx, btn };
+  [...$("playOpts").children].forEach(b => b.classList.add("locked"));
+  btn.classList.add("picked-mid");
+  $("playCap").textContent = "WATCH WHAT HAPPENS…";
+  const a = stage.scen.anims[run.step][optIdx];
+  stage.anim = { f: a.f, dur: a.d, t0: performance.now() };
+  stage.hold = null;
+  clearTimeout(stage.timer);
+  stage.timer = setTimeout(() => {           // fallback if rAF stalls (hidden tab / no canvas)
+    if (stage.anim){ stage.hold = stage.anim.f(1, performance.now() / 1000); stage.anim = null; onAnimDone(); }
+  }, a.d + 150);
+}
+
+function onAnimDone(){
+  clearTimeout(stage.timer);
+  if (!run || !run.pendingPick) return;
+  const { optIdx } = run.pendingPick;
+  const d = run.scenario.decisions[run.step];
+  const o = d.options[optIdx];
+  run.picks.push({ pts: o.pts, point: d.point, title: d.q });
+  const btns = $("playOpts").children;
+  run.order.forEach((oi, pos) => {
+    const b = btns[pos], oo = d.options[oi];
+    b.classList.add("locked"); b.classList.remove("picked-mid");
+    if (oi === optIdx){
+      b.classList.add(o.pts >= 8 ? "picked-good" : (o.pts >= 4 ? "picked-mid" : "picked-bad"));
+    } else if (oo.pts >= 8){
+      b.classList.add("picked-good"); b.style.opacity = ".75";
+    } else {
+      b.classList.add("dim");
+    }
+  });
+  const verdict = o.pts >= 8 ? ["SOLID CALL", "v-good"] : (o.pts >= 4 ? ["PARTIAL — COSTLY", "v-mid"] : ["THAT ONE KILLS", "v-bad"]);
+  $("playCap").textContent = verdict[0];
+  const fb = $("playFb");
+  fb.className = "feedback on";
+  fb.innerHTML = '<span class="verdict ' + verdict[1] + '">' + verdict[0] +
+                 '</span><span class="pts">+' + Math.round(o.pts / 10 * WEIGHTS[run.step]) + ' PTS</span>';
+  const chose = document.createElement("span"); chose.className = "chose";
+  chose.textContent = "You chose: " + o.t;
+  fb.appendChild(chose);
+  const p = document.createElement("span"); p.textContent = o.why; fb.appendChild(p);
+  const nx = $("btnNext");
+  nx.textContent = run.step < 2 ? "NEXT  →" : "SEE YOUR RESULT  →";
+  nx.style.display = "block";
+}
+
+function finish(){
+  const total = Math.round(run.picks.reduce((s, p, i) => s + p.pts / 10 * WEIGHTS[i], 0));
+  let bestI = 0, worstI = 0;
+  run.picks.forEach((p, i) => { if (p.pts > run.picks[bestI].pts) bestI = i; if (p.pts < run.picks[worstI].pts) worstI = i; });
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  let line;
+  if (total >= 90)      line = "Textbook run. Every call matched the guidance — this is what a good plan looks like.";
+  else if (total >= 60) line = "You got " + run.picks[bestI].point + " right — but missed " + run.picks[worstI].point + ".";
+  else                  line = "The situation got ahead of you at " + run.picks[worstI].point + ". The archive is open — run it again in Training.";
+  $("resScore").textContent = total;
+  $("resLine").textContent = "PLAN " + total + "/100 — " + line;
+  const br = $("resBreak"); br.innerHTML = "";
+  run.picks.forEach((p, i) => {
+    const row = document.createElement("div"); row.className = "brow";
+    const t = document.createElement("span"); t.className = "t"; t.textContent = cap(p.point);
+    const v = document.createElement("span"); v.className = "p"; v.textContent = Math.round(p.pts / 10 * WEIGHTS[i]) + " / " + WEIGHTS[i];
+    row.appendChild(t); row.appendChild(v); br.appendChild(row);
+  });
+  const best = getBest();
+  if (!(run.day in best) || total > best[run.day]) { best[run.day] = total; setBest(best); }
+  if (run.mode === "daily"){
+    const today = dayNumber();
+    const last = parseInt(localStorage.getItem(LS.last) || "0", 10) || 0;
+    if (last !== today){
+      const streak = (last === today - 1) ? getStreak() + 1 : 1;
+      try { localStorage.setItem(LS.streak, String(streak)); localStorage.setItem(LS.last, String(today)); } catch(e){}
+    }
+  }
+  run.finalScore = total;
+  run.finalLine = "🛰 LAST SIGNAL — DAY #" + run.day + " · " + run.scenario.title +
+                  "\nPLAN " + total + "/100 — " + line +
+                  "\nStreak: " + getStreak() + " day" + (getStreak() === 1 ? "" : "s") +
+                  " · Source: " + run.scenario.source;
+  $("shareMsg").textContent = "";
+  renderHome();
+  show("scr-result");
+}
+
+/* ---------- home / archive rendering (verbatim v1) ---------- */
+function renderHome(){
+  const today = dayNumber();
+  const sc = scenarioForDay(today);
+  $("chipStreak").textContent = getStreak();
+  $("chipDay").textContent = "DAY #" + today;
+  const best = getBest();
+  if (best[today] != null){ $("chipBest").style.display = ""; $("chipBestVal").textContent = best[today] + "/100"; }
+  else $("chipBest").style.display = "none";
+  $("homeTitle").innerHTML = 'DAY #<span class="n">' + today + '</span> — ' + sc.title;
+  $("homeIntro").textContent = sc.intro;
+  const cc = $("homeConds"); cc.innerHTML = "";
+  sc.conditions.forEach(([k, v]) => {
+    const d = document.createElement("div"); d.className = "cond";
+    const kk = document.createElement("div"); kk.className = "k"; kk.textContent = k;
+    const vv = document.createElement("div"); vv.className = "v"; vv.textContent = v;
+    d.appendChild(kk); d.appendChild(vv); cc.appendChild(d);
+  });
+  $("homeSrc").innerHTML = "<b>SOURCE —</b> ";
+  $("homeSrc").appendChild(document.createTextNode(sc.source));
+  $("homeCap").textContent = "LIVE SCENE — " + sc.title.toUpperCase();
+  const last = parseInt(localStorage.getItem(LS.last) || "0", 10) || 0;
+  const note = $("homeDoneNote");
+  if (last === today && best[today] != null){
+    note.style.display = "";
+    note.textContent = "✓ Today's signal already logged — best plan " + best[today] + "/100. You can re-run it, or sharpen up in the Training Archive.";
+    $("btnStart").textContent = "↻  RE-RUN TODAY'S SIGNAL";
+  } else {
+    note.style.display = "none";
+    $("btnStart").textContent = "▶  START TODAY'S SIGNAL";
+  }
+}
+
+function renderArchive(){
+  const today = dayNumber();
+  const best = getBest();
+  const list = $("archList"); list.innerHTML = "";
+  const count = Math.min(today - 1, 14);
+  if (count <= 0){
+    const p = document.createElement("p"); p.className = "small";
+    p.textContent = "No previous days yet — the archive opens tomorrow.";
+    list.appendChild(p); return;
+  }
+  for (let n = today - 1; n >= today - count; n--){
+    const sc = scenarioForDay(n);
+    const b = document.createElement("button"); b.className = "architem";
+    const left = document.createElement("span");
+    const d = document.createElement("span"); d.className = "d"; d.textContent = "DAY #" + n;
+    left.appendChild(d);
+    left.appendChild(document.createTextNode("  " + sc.title));
+    b.appendChild(left);
+    if (best[n] != null){
+      const s = document.createElement("span"); s.className = "best"; s.textContent = "BEST " + best[n];
+      b.appendChild(s);
+    }
+    (function(day){ b.addEventListener("click", () => startRun(day, "training")); })(n);
+    list.appendChild(b);
+  }
+}
+
+/* ---------- share (verbatim v1) ---------- */
+async function shareCard(){
+  const text = run && run.finalLine ? run.finalLine : "";
+  if (!text) return;
+  const msg = $("shareMsg");
+  if (navigator.share){
+    try { await navigator.share({ text }); msg.textContent = ""; return; } catch(e){ /* fall through to copy */ }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    msg.textContent = "✓ CARD COPIED — PASTE IT ANYWHERE";
+  } catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); msg.textContent = "✓ CARD COPIED — PASTE IT ANYWHERE"; }
+    catch(e2){ msg.textContent = "COPY BLOCKED — LONG-PRESS THE CARD TO SHARE IT"; }
+    ta.remove();
+  }
+}
+
+/* ---------- canvas stage loop ---------- */
+function fitCanvas(cv){
+  const w = cv.clientWidth;
+  if (!w) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.round(w * dpr), H = Math.round(w * 0.75 * dpr);
+  if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+}
+function drawTo(cv, sc, S, t){
+  if (!cv) return;
+  const g = cv.getContext && cv.getContext("2d");
+  if (!g) return;                                   // headless without canvas pkg: logic still runs
+  fitCanvas(cv);
+  g.setTransform(cv.width / VW, 0, 0, cv.width / VW, 0, 0);
+  g.clearRect(0, 0, VW, VH);
+  sc.draw(g, S, t);
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  const t = now / 1000;
+  if ($("scr-home").classList.contains("on")){
+    const scData = scenarioForDay(dayNumber());
+    const sc = SCENES[scData.id];
+    if (sc) drawTo($("cvHome"), sc, Object.assign(sc.defaults(), sc.base[0]), t);
+  }
+  if ($("scr-play").classList.contains("on") && stage.scen){
+    const sc = stage.scen;
+    const S = Object.assign(sc.defaults(), sc.base[stage.step]);
+    if (stage.hold) Object.assign(S, stage.hold);
+    if (stage.anim){
+      const p = clamp01((now - stage.anim.t0) / stage.anim.dur);
+      Object.assign(S, stage.anim.f(p, t));
+      if (p >= 1){
+        stage.hold = stage.anim.f(1, t);
+        stage.anim = null;
+        drawTo($("cvPlay"), sc, Object.assign(Object.assign(sc.defaults(), sc.base[stage.step]), stage.hold), t);
+        onAnimDone();
+        return;
+      }
+    }
+    drawTo($("cvPlay"), sc, S, t);
+  }
+}
+
+/* ---------- wiring ---------- */
+$("btnStart").addEventListener("click", () => startRun(dayNumber(), "daily"));
+$("btnNext").addEventListener("click", () => { if (run.step < 2){ run.step++; renderStep(); } else finish(); });
+$("btnQuit").addEventListener("click", () => { clearTimeout(stage.timer); stage.anim = null; renderHome(); show("scr-home"); });
+$("btnHow").addEventListener("click", () => show("scr-how"));
+$("btnHowBack").addEventListener("click", () => { renderHome(); show("scr-home"); });
+$("btnArchive").addEventListener("click", () => { renderArchive(); show("scr-archive"); });
+$("btnArchBack").addEventListener("click", () => { renderHome(); show("scr-home"); });
+$("btnAgain").addEventListener("click", () => { if (run) startRun(run.day, "training"); });
+$("btnHome").addEventListener("click", () => { renderHome(); show("scr-home"); });
+$("btnShare").addEventListener("click", shareCard);
+
+renderHome();
+requestAnimationFrame(frame);
+
+/* QC hooks (used by the automated flow test; harmless in production) */
+window.__LS = {
+  startRun, dayNumber, scenarioForDay, SCENARIOS, SCENES,
+  get run(){ return run; },
+  get stage(){ return stage; },
+  skipAnim(){ if (stage.anim){ stage.hold = stage.anim.f(1, performance.now() / 1000); stage.anim = null; onAnimDone(); } },
+  clickOpt(i){ const b = $("playOpts").children[i]; if (b) b.click(); },
+  next(){ $("btnNext").click(); }
+};
+</script>
+</body>
+</html>
