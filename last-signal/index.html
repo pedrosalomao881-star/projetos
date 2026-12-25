@@ -100,6 +100,18 @@
   .opt.picked-bad{border-color:var(--red);background:#ff534712}
   .opt.locked{pointer-events:none}
   .opt.dim{opacity:.4}
+  .opt.demo-pick{border-color:var(--amber);background:#ffb00022;animation:pulse .9s ease infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 3px rgba(255,176,0,.35)}}
+
+  /* demo narration banner (THUNDER PLAYS) */
+  .stage .narr{position:absolute;left:0;right:0;top:0;padding:10px 12px 18px;font-family:var(--mono);font-size:13px;
+    line-height:1.55;letter-spacing:.3px;color:var(--ink);z-index:3;
+    background:linear-gradient(180deg,rgba(0,0,0,.88),rgba(0,0,0,.55) 75%,transparent);
+    opacity:0;transform:translateY(-4px);transition:opacity .3s ease,transform .3s ease;pointer-events:none}
+  .stage .narr.on{opacity:1;transform:none}
+  .stage .narr::before{content:"THUNDER ▸ ";color:var(--amber);font-weight:700}
+  .demo .opt{pointer-events:none}
+  .demo .feedback .chose{display:none}
 
   /* feedback */
   .feedback{display:none;border:1px solid var(--line);padding:13px 14px;font-size:14.5px;line-height:1.55;background:var(--panel2)}
@@ -172,11 +184,13 @@
       <div class="src" id="homeSrc"></div>
     </div>
     <button class="btn primary" id="btnStart">▶&nbsp; START TODAY'S SIGNAL</button>
+    <button class="btn" id="btnDemo">▶&nbsp; WATCH THUNDER PLAY TODAY</button>
     <div class="row">
       <button class="btn ghost" id="btnHow">HOW SCORING WORKS</button>
       <button class="btn ghost" id="btnArchive">TRAINING ARCHIVE</button>
     </div>
     <p class="small" id="homeDoneNote" style="display:none"></p>
+    <button class="btn ghost" id="btnDonateHome" style="display:none">☕&nbsp; SUPPORT THIS PROJECT</button>
   </section>
 
   <!-- ============ PLAY ============ -->
@@ -186,7 +200,7 @@
       <div class="seg" id="seg1"></div><div class="seg" id="seg2"></div><div class="seg" id="seg3"></div>
       <span class="lbl" id="progMode">DAILY</span>
     </div>
-    <div class="stage"><canvas id="cvPlay" width="800" height="600"></canvas><div class="cap" id="playCap">YOU ARE HERE</div></div>
+    <div class="stage"><canvas id="cvPlay" width="800" height="600"></canvas><div class="narr" id="playNarr"></div><div class="cap" id="playCap">YOU ARE HERE</div></div>
     <div class="card">
       <div class="kicker" id="playKicker">Situation</div>
       <h2 class="q" id="playQ"></h2>
@@ -204,12 +218,15 @@
       <p class="planline" id="resLine"></p>
       <div class="breakdown" id="resBreak"></div>
     </div>
+    <p class="planline" id="resDemoNote" style="display:none">That was Thunder's run — the by-the-book plan, played out loud.<br><b>Now it's your turn.</b></p>
+    <button class="btn primary" id="btnDemoPlay" style="display:none">▶&nbsp; PLAY TODAY</button>
     <button class="btn primary" id="btnShare">⧉&nbsp; COPY RESULT CARD</button>
     <div class="copied" id="shareMsg"></div>
     <div class="row">
       <button class="btn ghost" id="btnAgain">↻&nbsp; TRAIN THIS DAY</button>
       <button class="btn ghost" id="btnHome">HOME</button>
     </div>
+    <button class="btn ghost" id="btnDonateResult" style="display:none">☕&nbsp; SUPPORT THIS PROJECT</button>
     <p class="small">The score comes from a public rubric — no rankings, no invented percentages. Just your plan, graded against real guidance.</p>
   </section>
 
@@ -563,6 +580,50 @@ const OPT_UI = {
   [["🏊","Float · swim parallel to shore"],["💪","Sprint straight at the beach"],["🤿","Dive · swim along the bottom"],["🚶","Try to stand and walk in"]],
   [["🌊","Out, then angle in with the waves"],["🛟","Tread water · wait to be seen"],["👋","Wave · swim straight at the beach"],["🌊","Drift out past the breakers"]],
   [["🛟","Throw something that floats"],["🏊","Swim back out to the kid"],["⛓️","Form a human chain"],["🧊","Wade in with a cooler lid"]]
+]
+};
+
+/* =====================================================================
+   DEMO_LINES — NEW in v2.1: first-person narration for the
+   "THUNDER PLAYS" demo mode, one short line per decision, per
+   scenario. Shown as a banner over the scene while Thunder
+   "thinks out loud", before she taps the best option.
+===================================================================== */
+const DEMO_LINES = {
+"house-fire": [
+  "Smoke alarm. 2:40 AM. Something is burning out there — I stay low and feel that door before anything else.",
+  "Door's cool, hallway's smoky but passable. Straight out — and every door closes behind me.",
+  "I'm out. The cat is still inside — but going back in is how people die. I brief the crew instead."
+],
+"thin-ice": [
+  "The ice just gave way. Cold shock first — breathe. The ice behind me held my weight. I turn back that way.",
+  "Horizontal, kicking. Now I haul out and roll — spread the weight. Nobody stands up on thin ice.",
+  "Out — but soaked, and the wind is cutting. Shelter and dry clothes before anything else. The clock is running."
+],
+"flash-flood": [
+  "Water is crossing the road and rising. Floodwater drowns drivers. I turn around — don't drown.",
+  "That is a wall of mud coming down the canyon. Forget the car — I climb. Elevation is everything now.",
+  "Water's down and the road looks fine. Looks. Silt hides washed-out roadbeds. I inspect before I trust it."
+],
+"desert-breakdown": [
+  "Engine's dead, 43 degrees, no signal. The car is my shelter — and the biggest thing rescuers can spot. I stay with it.",
+  "Two liters of water. I sip steady and sit still in the shade. Ration sweat — not water.",
+  "Aircraft pass twice an hour. Hood up, mirror ready. I make myself impossible to miss."
+],
+"lost-hiker": [
+  "I'm lost, and the light is going. First rule: S.T.O.P. Sit. Think. A still person is a findable person.",
+  "Night is coming and it drops to 2 degrees. Shelter and insulation from the ground — before fire, before food.",
+  "Voices — once, far off. I stay exactly here and answer in threes. The whistle carries farther than my voice."
+],
+"winter-outage": [
+  "Twelve hours without power and the house is bleeding heat. Layers on, one room sealed. That room is our warm core.",
+  "A generator is a gift — if it lives outside. Twenty feet from the house, exhaust pointing away. Carbon monoxide doesn't negotiate.",
+  "Dad is shivering hard and confused. That's hypothermia. Core first, blankets on — and emergency services on the phone."
+],
+"rip-current": [
+  "I'm caught in a rip current. Fighting it is draining me — so I float, signal, and swim parallel to the shore.",
+  "The pull is dying. Out of the current first — then I angle back in and let the waves do half the work.",
+  "I'm on the sand. A kid just got caught in the same rip. I don't go back in — I throw something that floats. Throw, don't go."
 ]
 };
 </script>
@@ -1416,6 +1477,12 @@ const SCENES = {
 <script>
 "use strict";
 /* =====================================================================
+   CONFIG — support / donate link (v2.1).
+   Leave "" and the ☕ SUPPORT buttons stay hidden everywhere.
+   At publish time, paste the real URL here — nothing else changes.
+===================================================================== */
+const DONATE_URL = "https://www.paypal.com/donate/?business=andrerocha%40live.com&item_name=LAST+SIGNAL+-+support+the+project&currency_code=USD";
+/* =====================================================================
    LAST SIGNAL — engine (scoring, streak, card, archive: verbatim v1)
    - Daily scenario is chosen deterministically from the calendar date.
    - Season epoch: DAY #1 = 2026-12-19. Scenario = (day-1) % scenarios.
@@ -1458,7 +1525,8 @@ function shuffle(arr){
 }
 
 function startRun(day, mode){
-  run = { day, scenario: scenarioForDay(day), mode, step: 0, picks: [], answered: false, order: null, pendingPick: null };
+  run = { day, scenario: scenarioForDay(day), mode, step: 0, picks: [], answered: false, order: null, pendingPick: null, demo: mode === "demo" };
+  $("scr-play").classList.toggle("demo", run.demo);
   stage.scen = SCENES[run.scenario.id];
   renderStep();
   show("scr-play");
@@ -1470,7 +1538,8 @@ function renderStep(){
   run.order = shuffle(d.options.map((o, i) => i));
   stage.step = run.step; stage.anim = null; stage.hold = null;
   $("progLbl").textContent = "DECISION " + (run.step + 1) + "/3";
-  $("progMode").textContent = run.mode === "daily" ? ("DAY #" + run.day) : ("TRAINING · DAY #" + run.day);
+  $("progMode").textContent = run.mode === "daily" ? ("DAY #" + run.day) : (run.demo ? ("THUNDER PLAYS · DAY #" + run.day) : ("TRAINING · DAY #" + run.day));
+  $("playNarr").classList.remove("on");
   [1,2,3].forEach(i => {
     const seg2 = $("seg" + i);
     seg2.className = "seg" + (i - 1 < run.step ? " done" : (i - 1 === run.step ? " now" : ""));
@@ -1540,7 +1609,7 @@ function onAnimDone(){
   const p = document.createElement("span"); p.textContent = o.why; fb.appendChild(p);
   const nx = $("btnNext");
   nx.textContent = run.step < 2 ? "NEXT  →" : "SEE YOUR RESULT  →";
-  nx.style.display = "block";
+  nx.style.display = run.demo ? "none" : "block";
 }
 
 function finish(){
@@ -1561,8 +1630,10 @@ function finish(){
     const v = document.createElement("span"); v.className = "p"; v.textContent = Math.round(p.pts / 10 * WEIGHTS[i]) + " / " + WEIGHTS[i];
     row.appendChild(t); row.appendChild(v); br.appendChild(row);
   });
-  const best = getBest();
-  if (!(run.day in best) || total > best[run.day]) { best[run.day] = total; setBest(best); }
+  if (!run.demo){                     // demo is theatre: it records nothing
+    const best = getBest();
+    if (!(run.day in best) || total > best[run.day]) { best[run.day] = total; setBest(best); }
+  }
   if (run.mode === "daily"){
     const today = dayNumber();
     const last = parseInt(localStorage.getItem(LS.last) || "0", 10) || 0;
@@ -1577,6 +1648,11 @@ function finish(){
                   "\nStreak: " + getStreak() + " day" + (getStreak() === 1 ? "" : "s") +
                   " · Source: " + run.scenario.source;
   $("shareMsg").textContent = "";
+  const isDemo = !!run.demo;
+  $("resDemoNote").style.display = isDemo ? "" : "none";
+  $("btnDemoPlay").style.display = isDemo ? "block" : "none";
+  $("btnShare").style.display = isDemo ? "none" : "block";
+  $("btnAgain").style.display = isDemo ? "none" : "";
   renderHome();
   show("scr-result");
 }
@@ -1706,10 +1782,63 @@ function frame(now){
   }
 }
 
+/* ---------- THUNDER PLAYS — demo mode (v2.1) ----------
+   Today's scenario plays itself, Krillion-style: a first-person
+   narration banner over the scene -> a pause -> the best option is
+   highlighted and "tapped" -> the consequence animation plays ->
+   the feedback shows -> it advances on its own, to the result card.
+   Pure theatre: finish() writes NO best/streak when run.demo. */
+let demoToken = 0;
+const demoTimers = [];
+function demoLater(fn, ms){ demoTimers.push(setTimeout(fn, ms)); }
+function stopDemo(){
+  demoToken++;
+  demoTimers.forEach(clearTimeout); demoTimers.length = 0;
+  $("playNarr").classList.remove("on");
+}
+function demoStep(){
+  const token = demoToken;
+  const sc = run.scenario, step = run.step;
+  const alive = () => token === demoToken && run && run.demo && run.scenario === sc && run.step === step && $("scr-play").classList.contains("on");
+  demoLater(() => { if (!alive()) return;
+    $("playCap").textContent = "▶ THUNDER IS PLAYING — JUST WATCH";
+    const n = $("playNarr");
+    n.textContent = DEMO_LINES[sc.id][step];
+    n.classList.add("on");
+  }, 400);
+  demoLater(() => { if (!alive()) return;
+    const d = sc.decisions[step];
+    let best = 0;
+    d.options.forEach((o, i) => { if (o.pts > d.options[best].pts) best = i; });
+    const btn = $("playOpts").children[run.order.indexOf(best)];
+    if (!btn) return;
+    btn.classList.add("demo-pick");
+    const anim = stage.scen.anims[step][best];
+    demoLater(() => { if (!alive()) return;
+      $("playNarr").classList.remove("on");
+      btn.classList.remove("demo-pick");
+      pick(best, btn);
+    }, 1000);
+    demoLater(() => { if (!alive()) return; advance(); }, 1000 + anim.d + 3000);
+  }, 2200);
+}
+function startDemo(){
+  stopDemo();
+  startRun(dayNumber(), "demo");
+  demoStep();
+}
+function advance(){
+  if (!run) return;
+  if (run.step < 2){ run.step++; renderStep(); if (run.demo) demoStep(); }
+  else finish();
+}
+
 /* ---------- wiring ---------- */
 $("btnStart").addEventListener("click", () => startRun(dayNumber(), "daily"));
-$("btnNext").addEventListener("click", () => { if (run.step < 2){ run.step++; renderStep(); } else finish(); });
-$("btnQuit").addEventListener("click", () => { clearTimeout(stage.timer); stage.anim = null; renderHome(); show("scr-home"); });
+$("btnDemo").addEventListener("click", startDemo);
+$("btnDemoPlay").addEventListener("click", () => { stopDemo(); startRun(dayNumber(), "daily"); });
+$("btnNext").addEventListener("click", advance);
+$("btnQuit").addEventListener("click", () => { stopDemo(); clearTimeout(stage.timer); stage.anim = null; renderHome(); show("scr-home"); });
 $("btnHow").addEventListener("click", () => show("scr-how"));
 $("btnHowBack").addEventListener("click", () => { renderHome(); show("scr-home"); });
 $("btnArchive").addEventListener("click", () => { renderArchive(); show("scr-archive"); });
@@ -1718,12 +1847,21 @@ $("btnAgain").addEventListener("click", () => { if (run) startRun(run.day, "trai
 $("btnHome").addEventListener("click", () => { renderHome(); show("scr-home"); });
 $("btnShare").addEventListener("click", shareCard);
 
+/* ---------- support / donate (v2.1) — stays hidden unless DONATE_URL is set ---------- */
+if (DONATE_URL){
+  ["btnDonateHome", "btnDonateResult"].forEach(id => {
+    const b = $(id);
+    b.style.display = "block";
+    b.addEventListener("click", () => window.open(DONATE_URL, "_blank", "noopener"));
+  });
+}
+
 renderHome();
 requestAnimationFrame(frame);
 
 /* QC hooks (used by the automated flow test; harmless in production) */
 window.__LS = {
-  startRun, dayNumber, scenarioForDay, SCENARIOS, SCENES,
+  startRun, startDemo, stopDemo, DONATE_URL, dayNumber, scenarioForDay, SCENARIOS, SCENES,
   get run(){ return run; },
   get stage(){ return stage; },
   skipAnim(){ if (stage.anim){ stage.hold = stage.anim.f(1, performance.now() / 1000); stage.anim = null; onAnimDone(); } },
